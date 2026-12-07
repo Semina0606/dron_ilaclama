@@ -1,0 +1,887 @@
+# DROTAR — Tüm Proje Dosyaları (tek MD)
+
+Her bölüm, paketteki bir dosyanın **değiştirilmemiş** içeriğidir. Başlıktaki yol, dosyanın klasör içindeki konumudur.
+
+## İçindekiler
+
+1. `00_MASTER_TODO.md`
+2. `fazlar/FAZ_00_Kararlar_ve_Hazirlik.md`
+3. `fazlar/FAZ_01_Altyapi_ve_Guvenlik_Temeli.md`
+4. `fazlar/FAZ_02_Kimlik_Dogrulama_ve_Yetkilendirme.md`
+5. `fazlar/FAZ_03_Tasarim_Sistemi_ve_Sol_Menu_Iskeleti.md`
+6. `fazlar/FAZ_04_Musteri_Tarla_ve_Randevu_Sistemi.md`
+7. `fazlar/FAZ_05_Dron_Operasyon_ve_Fiyatlandirma_Motoru.md`
+8. `fazlar/FAZ_06_On_Muhasebe_Gelir_Gider_ve_Excel_Aktarim.md`
+9. `fazlar/FAZ_07_Otomatik_Odeme_Hatirlatma_ve_Bildirimler.md`
+10. `fazlar/FAZ_08_Ekstra_Pro_Ozellikler_Stok_Filo_HavaDurumu.md`
+11. `fazlar/FAZ_09_Performans_Guvenlik_Testi_ve_Canliya_Alma.md`
+12. `.agents/rules/01_calisma_ve_token.md`
+13. `.agents/rules/02_guvenlik.md`
+14. `.agents/rules/03_para_zaman_veri.md`
+15. `.agents/rules/04_ui_ux.md`
+16. `.agents/rules/05_performans.md`
+17. `docs/TASARIM_SISTEMI.md`
+18. `docs/INCELEME_RAPORU.md`
+19. `docs/drotar-stil-onizleme.html`
+20. `public/brand/drotar-logo.svg`
+
+
+---
+
+## 📄 `00_MASTER_TODO.md`
+
+````markdown
+# 🚁 DROTAR — Master TODO
+
+Tarla dron ilaçlama için **randevu + operasyon + ön muhasebe + otomatik ödeme hatırlatma** uygulaması.
+Ücret modeli: **saatlik** ve/veya **dönüm başına**. Sol menülü panel, e-posta/şifre girişi, Excel dışa aktarım.
+
+## ▶️ Nasıl kullanılır (token dostu 4 adım)
+1. Zip'i proje klasörüne çıkar → `.agents/rules/` otomatik okunur (eski `.agent/rules/` da çalışır). Kurallar: 3 tanesi hep yüklü (~6 KB), 2 tanesi (UI, performans) yalnızca konu gelince.
+2. **Her faz = yeni sohbet.** Önceki sohbetin geçmişi token yakar.
+3. Şu şablonu yapıştır (N yerine faz numarası):
+   > `@fazlar/FAZ_0N_*.md` dosyasını oku. Önce ≤10 satır plan ver, onayımı bekle. Sonra **yalnız bu fazı** uygula. Bitince: değişen dosyalar + doğrulama çıktısı (≤10 satır).
+4. Faz bitince DoD maddelerini `[x]` yap, commit at, sonraki faza geç.
+
+**Token kuralları:** hata verirken yalnız hata satırı + dosya adı yapıştır · UI fazlarında `@docs/TASARIM_SISTEMI.md` ekle (başka fazlarda ekleme) · tüm fazları tek sohbete yükleme.
+
+## 🧱 Teknoloji (güncel durum kontrol edildi — bkz. `docs/INCELEME_RAPORU.md`)
+| Katman | Seçim | Not |
+|---|---|---|
+| Çatı | **Next.js (App Router, güncel kararlı) + TypeScript** | v16'da `middleware.ts` → **`proxy.ts`** |
+| UI | Tailwind + shadcn/ui + Lucide + `next-themes` + sonner | Tasarım: `docs/TASARIM_SISTEMI.md` |
+| DB | **PostgreSQL + Prisma** (Neon/Supabase, pooled URL) | Para `Decimal(12,2)` |
+| Kimlik | **Better Auth** (e-posta+şifre, DB oturumu) | Auth.js v5 bakım modunda; Faz 0'da karar |
+| Doğrulama | Zod | Sunucuda zorunlu |
+| Excel / PDF | ExcelJS · `@react-pdf/renderer` (Türkçe TTF göm) | |
+| Grafik / Tablo | Recharts · TanStack Table | lazy-load |
+| Bildirim | Resend (e-posta) + Türk SMS sağlayıcısı + WhatsApp bağlantısı | Faz 7 |
+| Hava durumu | Open-Meteo **ticari plan** (ücretsiz katman ticari kullanıma kapalı) | Faz 8 |
+| Test | Vitest (hesaplama/yetki) + Playwright (kritik akış) | Faz 2, 5, 9 |
+
+## ✅ Faz Takibi
+- [ ] **Faz 0** — Kararlar & hazırlık (sen yaparsın, ajan değil) → `fazlar/FAZ_00_Kararlar_ve_Hazirlik.md`
+- [ ] **Faz 1** — Altyapı, DB, güvenlik temeli → `FAZ_01_Altyapi_ve_Guvenlik_Temeli.md`
+- [ ] **Faz 2** — Giriş (e-posta/şifre), RBAC, şifre sıfırlama → `FAZ_02_Kimlik_Dogrulama_ve_Yetkilendirme.md`
+- [ ] **Faz 3** — Tasarım sistemi, sol menü, Genel Bakış → `FAZ_03_Tasarim_Sistemi_ve_Sol_Menu_Iskeleti.md`
+- [ ] **Faz 4** — Müşteri, tarla, randevu (+ müşteri portalı) → `FAZ_04_Musteri_Tarla_ve_Randevu_Sistemi.md`
+- [ ] **Faz 5** — Operasyon & fiyat motoru (saat/dönüm/hibrit) → `FAZ_05_Dron_Operasyon_ve_Fiyatlandirma_Motoru.md`
+- [ ] **Faz 6** — Gelir-gider, alacak/tahsilat, Excel → `FAZ_06_On_Muhasebe_Gelir_Gider_ve_Excel_Aktarim.md`
+- [ ] **Faz 7** — Vade takibi & otomatik hatırlatma → `FAZ_07_Otomatik_Odeme_Hatirlatma_ve_Bildirimler.md`
+- [ ] **Faz 8** — Hava durumu, filo, stok, PDF, PWA → `FAZ_08_Ekstra_Pro_Ozellikler_Stok_Filo_HavaDurumu.md`
+- [ ] **Faz 9** — Güvenlik/performans testi & canlıya alma → `FAZ_09_Performans_Guvenlik_Testi_ve_Canliya_Alma.md`
+
+## 🔁 Ana akış (uçtan uca çalışması gereken)
+Müşteri randevu ister → Admin onaylar → Operasyon yapılır (saat/dönüm) → Alacak oluşur → Vade yaklaşınca otomatik SMS/e-posta → Tahsilat → Gelir kaydı → Dashboard + Excel.
+
+## 📦 Dosya haritası
+`.agents/rules/` (kurallar) · `fazlar/` (TODO'lar) · `docs/TASARIM_SISTEMI.md` · `docs/drotar-stil-onizleme.html` (tarayıcıda aç, görsel hedef) · `docs/INCELEME_RAPORU.md` (neyi neden değiştirdim) · `public/brand/drotar-logo.svg`
+````
+
+---
+
+## 📄 `fazlar/FAZ_00_Kararlar_ve_Hazirlik.md`
+
+````markdown
+# FAZ 00 — Kararlar & Hazırlık (ajan değil, SEN)
+**Amaç:** Kod yazılmadan önce sonradan pahalıya patlayacak kararları vermek. ~30 dk. Sonuçları `docs/KARARLAR.md` dosyasına 1 satır/madde yaz (ajan okusun).
+
+## TODO
+- [ ] **Hosting + DB:** Vercel + Neon (önerilen, başlangıç ücretsiz/ucuz) · alternatif: kendi VPS. Veri yurt dışında barınabilir → KVKK aydınlatmasında belirt.
+- [ ] **Kimlik kütüphanesi:** Better Auth (önerilen; DB oturumu, iptal edilebilir) · Auth.js v5 (bakım modunda; seçilirse JWT + `proxy`'de edge-uyumlu bölünmüş config gerekir).
+- [ ] **Domain:** `drotar...` alan adı seç (HTTPS zorunlu).
+- [ ] **E-posta:** Resend hesabı + gönderen alan adı doğrulama (SPF/DKIM).
+- [ ] **SMS sağlayıcısı (Türkiye):** bir yerel sağlayıcı seç (ör. Netgsm, İleti Merkezi…), **gönderici başlığı (başlık onayı)** başvurusunu başlat — onay günler sürebilir. Hatırlatmanın "bilgilendirme" mi "ticari ileti" mi sayılacağını, **İYS** gerekliliğini sağlayıcıyla/hukuk danışmanıyla netleştir.
+- [ ] **WhatsApp:** Başlangıçta yalnızca "tek tıkla hazır mesajlı WhatsApp bağlantısı" (API yok). Otomatik WhatsApp için Meta onaylı şablon + işletme doğrulaması gerekir → sonraya bırak.
+- [ ] **Hava durumu:** Open-Meteo ücretsiz katmanı ticari kullanıma kapalı → ücretli plan al veya alternatif seç. Atıf (attribution) gerekir.
+- [ ] **Fiyat varsayılanları:** saatlik ₺/saat, dönüm ₺/dönüm, KDV oranı ve KDV dahil/hariç. **KDV/fatura/e-belge durumunu mali müşavirinle doğrula** (bu uygulama ön muhasebedir, resmi muhasebe/e-fatura yerine geçmez).
+- [ ] **Mevzuat (uygulama dışı kontrol):** pilot/operatör belgeleri, dron kayıt/izin, tarımsal ilaç ve uçuş izinleri için güncel kuralları resmi kurumlardan (SHGM, Tarım ve Orman Bakanlığı) doğrula.
+- [ ] **KVKK:** müşteri aydınlatma metni taslağı + saklama süresi (mali müşavire danış).
+- [ ] **Roller:** kaç operatör/pilot olacak? Müşteriler portala girecek mi yoksa sadece randevu formu mu? (Önerilen: ikisi de; portal davetle.)
+- [ ] **Git:** repo aç, `main` korumalı, `.env` asla commit yok. Çalışma klasöründe zip içeriğini çıkar.
+- [ ] **Yedek:** DB sağlayıcısının otomatik yedeğini ve geri yükleme prosedürünü not et.
+
+## DoD
+- [ ] `docs/KARARLAR.md` dolu; SMS başlık başvurusu ve domain işlemleri başlatıldı.
+````
+
+---
+
+## 📄 `fazlar/FAZ_01_Altyapi_ve_Guvenlik_Temeli.md`
+
+````markdown
+# FAZ 01 — Altyapı, Veritabanı, Güvenlik Temeli
+**Amaç:** Tip güvenli, güvenli başlıklı, katmanlı iskelet. **Önkoşul:** Faz 0 kararları.
+**Ek bağlam:** `@docs/KARARLAR.md`
+
+## TODO
+### Proje
+- [ ] Next.js (App Router, TS, Tailwind, ESLint, `src/` dizini) kur; paket adı `drotar`; `<html lang="tr">`.
+- [ ] shadcn/ui başlat; `button input card badge dialog sonner skeleton select table dropdown-menu sheet` ekle. `lucide-react`, `zod`, `date-fns`, `next-themes` kur.
+- [ ] Klasörler: `src/app/{(auth),(dashboard),(portal),(public),api}` · `src/components/{ui,layout,shared}` · `src/lib/` · `src/server/{dal,services}` · `src/lib/validators/`.
+- [ ] `public/brand/drotar-logo.svg` (zipte hazır) → favicon/ikon.
+### Veritabanı
+- [ ] Prisma kur, pooled `DATABASE_URL` (+ migration için `DIRECT_URL`); `src/lib/db.ts` singleton.
+- [ ] Ortak enum/alan kuralları: tüm para `Decimal(12,2)`, tüm modellerde `createdAt/updatedAt`, finansal/müşteri modellerinde `deletedAt`.
+- [ ] `AuditLog` (id, userId?, action, entity, entityId, oldData Json?, newData Json?, ip, createdAt) + `@@index([entity, entityId])`, `@@index([createdAt])`.
+- [ ] `RateLimit` (key unique, count, resetAt) — brute-force/form koruması için.
+- [ ] Kimlik tabloları Faz 2'de kütüphanenin resmi şemasıyla gelir (burada User yazma).
+### Güvenlik temeli
+- [ ] `next.config.ts`: `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`, `Strict-Transport-Security`, `frame-ancestors 'none'`. **CSP nonce** ile (`proxy.ts` içinde üret); `unsafe-eval` yok.
+- [ ] `src/lib/env.ts`: Zod ile `DATABASE_URL`, `AUTH_SECRET`/`BETTER_AUTH_SECRET`, `CRON_SECRET`, `NEXT_PUBLIC_APP_URL`… eksikse açılışta açık hata.
+- [ ] `.env.example` (gerçek değer yok), `.gitignore` içinde `.env*` (örnek hariç).
+- [ ] `src/server/services/audit.service.ts` → `logAudit()`; `src/server/services/ratelimit.service.ts` → `hit(key, limit, windowSec)` (DB tabanlı).
+- [ ] `src/server/dal/guards.ts` iskeleti: `requireUser()`, `requireRole([...])` (Faz 2'de doldurulur).
+- [ ] `error.tsx`, `not-found.tsx`, `global-error.tsx` (Türkçe, stack yok, referans kodu).
+- [ ] Vitest kur (`npm run test`).
+
+## DoD
+- [ ] `npx prisma validate` ✓ · `npx tsc --noEmit && npm run lint && npm run build` ✓
+- [ ] Ana sayfa yanıtında güvenlik başlıkları + CSP görünür (curl -I).
+- [ ] `.env` git'te izlenmiyor.
+````
+
+---
+
+## 📄 `fazlar/FAZ_02_Kimlik_Dogrulama_ve_Yetkilendirme.md`
+
+````markdown
+# FAZ 02 — Giriş (E-posta/Şifre), Oturum, RBAC
+**Amaç:** Doğru şifre → panele gir; yanlış şifre → "hatalı" de; brute-force koru; rol bazlı erişim.
+**Önkoşul:** Faz 1. **Ek bağlam:** `@docs/TASARIM_SISTEMI.md` (yalnız §5 Giriş ekranı)
+
+## Rol–Yetki matrisi
+| Alan | ADMIN | OPERATOR | CUSTOMER |
+|---|---|---|---|
+| Dashboard finans özeti, Gelir-Gider, Excel, Ayarlar, Denetim | ✅ | ❌ | ❌ |
+| Müşteri/Tarla (okuma) | ✅ | ✅ | ❌ |
+| Operasyon | ✅ tümü | ✅ yalnız kendi atandıkları | ❌ |
+| Randevu | ✅ yönet | ✅ görüntüle | ✅ yalnız kendi (`/portal`) |
+| Ödeme/Alacak | ✅ | ❌ | ✅ yalnız kendi (okuma) |
+
+## TODO
+### Backend
+- [ ] Kimlik kütüphanesini kur (Faz 0 kararı); e-posta+şifre; kütüphanenin resmi şemasını Prisma'ya ekle; `role` alanı (`ADMIN|OPERATOR|CUSTOMER`), `mustChangePassword` bayrağı.
+- [ ] Cookie: `HttpOnly`, `Secure`, `SameSite=Lax`; oturum süresi: boşta 8 sa, mutlak 30 gün.
+- [ ] Giriş mantığı (`src/server/services/auth.service.ts`):
+  - yanlış e-posta **veya** şifre → aynı mesaj `E-posta adresi veya şifre hatalı.`; var olmayan e-postada da sahte hash doğrula.
+  - `ratelimit.hit("login:{ip}:{email}", 5, 900)`: aşılınca `Çok fazla hatalı deneme. Lütfen {n} dakika sonra tekrar deneyin.`; kullanıcıyı kalıcı kilitleme.
+  - başarılı giriş: sayaç sıfırla + `AuditLog(LOGIN)`; başarısız: `AuditLog(LOGIN_FAILED, e-posta maskeli)`.
+- [ ] Şifre politikası: min 10 karakter; yaygın/sızdırılmış şifre reddi (opsiyonel k-anonim HIBP).
+- [ ] **Şifre sıfırlama:** `/sifremi-unuttum` + `/sifre-sifirla/[token]` (Resend ile e-posta; tek kullanımlık, 30 dk; yanıt her zaman "e-posta varsa bağlantı gönderildi").
+- [ ] `prisma/seed.ts`: **şifre kodda YOK**; `SEED_ADMIN_EMAIL`/`SEED_ADMIN_PASSWORD` env'den okur, `mustChangePassword=true`. Demo veriyi yalnız dev'de oluştur.
+### Koruma
+- [ ] `src/proxy.ts` (Next 16; eski sürümde `middleware.ts`): `/dashboard/*` ve `/portal/*` için oturumsuz → `/login`; **matcher** statik dosyaları hariç tutsun.
+- [ ] `src/server/dal/guards.ts`: `requireUser()`, `requireRole()`, `requireCustomerId()` (`Customer.userId = user.id` çözer). Tüm Server Action/Route Handler bunları **kendi içinde** çağırır (proxy tek başına yetmez).
+- [ ] Rol sonrası yönlendirme: ADMIN/OPERATOR → `/dashboard`, CUSTOMER → `/portal`.
+- [ ] Admin: kullanıcı yönetimi (operatör ekle, pasifleştir, rol değiştir → AuditLog) — `/dashboard/settings/users`.
+### Arayüz
+- [ ] `/login` (iki kolon, bkz. Tasarım §5): Zod doğrulama, göz ikonlu şifre, `role="alert"` kırmızı hata kutusu, hata sonrası şifreyi temizle, spinner + çift tık koruması, "Şifremi unuttum".
+- [ ] `/dashboard/settings/security`: şifre değiştir (eski şifre iste), aktif oturumlar/çıkış.
+### Test (Vitest)
+- [ ] Yanlış şifre mesajı · 5. hatada limit · var olmayan e-posta aynı mesaj · rol/IDOR guard birim testleri.
+
+## DoD
+- [ ] Doğru bilgiyle `/dashboard` (veya `/portal`) açılır; yanlış şifrede net hata görünür.
+- [ ] 5 hatalı denemede geçici bekleme + geri sayım; admin hesabı kalıcı kilitlenmez.
+- [ ] Oturumsuz `/dashboard` → `/login`; CUSTOMER `/dashboard`'a giremez (sunucu 403/redirect).
+- [ ] `localStorage` içinde token/hassas veri yok. Testler geçiyor.
+````
+
+---
+
+## 📄 `fazlar/FAZ_03_Tasarim_Sistemi_ve_Sol_Menu_Iskeleti.md`
+
+````markdown
+# FAZ 03 — Tasarım Sistemi, Sol Menü, Genel Bakış
+**Amaç:** Göze hitap eden, hızlı, mobil uyumlu, güneş altında okunur uygulama kabuğu.
+**Önkoşul:** Faz 2. **Ek bağlam:** `@docs/TASARIM_SISTEMI.md` ve görsel hedef `docs/drotar-stil-onizleme.html` (tarayıcıda aç, birebir yakala).
+
+## TODO
+### Tasarım sistemi
+- [ ] `globals.css`: Tasarım §1 token'larını **olduğu gibi** ekle (açık + `.dark`); Tailwind tema renklerini token'lara bağla; shadcn bileşenlerini token'larla uyumlu hale getir.
+- [ ] `next/font` Inter (`latin`+`latin-ext`), `tabular-nums` yardımcı sınıfı, `next-themes` (varsayılan: sistem).
+- [ ] Paylaşılan bileşenler (`components/shared/`): `StatusBadge` (ikon+etiket, Tasarım §2), `MoneyText` (tr-TR ₺), `EmptyState`, `PageHeader`, `KpiCard` (tıklanabilir, `href`), `DataTableSkeleton`, `ConfirmDialog`.
+### Sol menü & kabuk
+- [ ] `layout/Sidebar.tsx`: koyu yeşil, 264/72 px daraltılabilir, aktif öğe = yumuşak zemin + sol amber çubuk. Bölümler (ikonlu):
+  1 Genel Bakış `/dashboard` · 2 Randevular `/dashboard/appointments` · 3 Müşteriler & Tarlalar `/dashboard/customers` · 4 İlaçlama Operasyonları `/dashboard/operations` · 5 Gelir & Gider `/dashboard/finance` · 6 Ödeme Takibi `/dashboard/payments` · 7 Filo & Stok `/dashboard/inventory` · 8 Ayarlar `/dashboard/settings`.
+- [ ] Rol bazlı menü (OPERATOR: finans/ödeme/ayar gizli — gizleme sadece UX; asıl kontrol sunucuda, Faz 2).
+- [ ] Mobil: alt gezinme (Genel, Randevu, Finans, Ödemeler + "Daha" Sheet). Hedef ≥ 44 px.
+- [ ] Topbar: breadcrumb, arama tetikleyici (`⌘K`), bildirim zili (sayaç), profil menüsü, tema anahtarı.
+- [ ] `/portal` için ayrı, sade layout (müşteri): Randevularım · Ödemelerim · Profil.
+### Genel Bakış iskeleti
+- [ ] 4 tıklanabilir KPI (Gelir, Gider, Net Kâr/Marj, Bekleyen Ödeme) — şimdilik Skeleton + sahte-olmayan boş durum; Faz 6'da gerçek veri.
+- [ ] Hızlı işlemler: `+ Operasyon` (primary), `+ Gelir/Gider`, `+ Randevu`.
+- [ ] Henüz yapılmamış sayfalar için temiz `EmptyState` (sayfa 404 vermesin).
+- [ ] `loading.tsx` her ana rotada Skeleton.
+
+## DoD
+- [ ] Menü tıklamaları sayfa yenilemeden (client transition) açılır; aktif öğe net.
+- [ ] 360 / 768 / 1280 px'te yatay taşma yok; açık/koyu tema bozulmaz.
+- [ ] Önizleme HTML'ine görsel olarak yakın (renk, boşluk, rozet, sol menü).
+- [ ] Lighthouse Accessibility ≥ 95 (bu sayfalarda). Build ✓.
+````
+
+---
+
+## 📄 `fazlar/FAZ_04_Musteri_Tarla_ve_Randevu_Sistemi.md`
+
+````markdown
+# FAZ 04 — Müşteri, Tarla, Randevu (+ Müşteri Portalı)
+**Önkoşul:** Faz 3. **Büyük faz → 2 oturuma böl (A, B).**
+
+## Oturum A — Müşteri & Tarla
+- [ ] Prisma: `Customer` (id, userId? unique, fullName, phone, email?, district/village, notes, consentAt?, deletedAt), `Field` (customerId, name, areaDecare `Decimal(10,2)`, cropType, locationText, lat?, lng?, notes, deletedAt). İndeks: `customerId`, `deletedAt`, `fullName`.
+- [ ] `/dashboard/customers`: sunucu taraflı sayfalama + 300 ms debounce arama; sütunlar: Ad, Telefon, Bölge, Toplam Tarla/Dönüm, Bakiye (Faz 6'ya kadar "—").
+- [ ] Ekle/Düzenle modalı (Zod: TR telefon, zorunlu alanlar); KVKK aydınlatma bağlantısı + `consentAt`.
+- [ ] Müşteri detay: tarla listesi + tarla ekle (dönüm > 0, ürün türü, konum metni/koordinat; harita linki).
+- [ ] Silme = soft delete + onay diyaloğu + AuditLog.
+- [ ] **Portal daveti:** "Portala davet et" → tek kullanımlık, süreli e-posta bağlantısıyla müşteri şifresini belirler; `Customer.userId` bağlanır.
+
+## Oturum B — Randevu
+- [ ] Prisma: `Appointment` (customerId, fieldId, date `@db.Date`, timeSlot enum `MORNING|NOON|AFTERNOON` veya saat aralığı, estimatedDecare, serviceType, status `PENDING|APPROVED|COMPLETED|CANCELLED`, notes, source `PORTAL|PUBLIC|ADMIN`). İndeks: `date`, `status`, `customerId`.
+- [ ] **Çakışma kontrolü:** aynı gün+dilimde kapasite (ayarlardan: ekip/dron sayısı) aşılamaz; kontrol+kayıt **tek transaction** (yarış durumu); mümkünse DB kısıtı/`SERIALIZABLE`.
+- [ ] `/dashboard/appointments`: Liste + Takvim (lazy) görünümü; tek tıkla `Onayla` / `Operasyona Dönüştür` / `İptal`; bekleyen sayacı (sidebar rozeti).
+- [ ] **Müşteri portalı** `/portal/randevular`: giriş yapmış müşteri kendi tarlalarından seçip talep açar; yalnız **kendi** kayıtlarını görür (IDOR testi).
+- [ ] **Herkese açık talep formu** `/randevu`: ad, telefon, bölge, dönüm, tarih; **Turnstile/hCaptcha + honeypot + rate limit**; `PENDING` olarak düşer, admin müşteriye dönüştürür. Oturum açmadan başka müşterinin verisi gösterilmez.
+- [ ] Durum değişince müşteriye e-posta (Resend) — SMS Faz 7'de.
+
+## DoD
+- [ ] Müşteri + çoklu tarla (dönüm) eklenir; müşteri randevu talebi gönderir; admin onaylar, takvimde görünür.
+- [ ] Kapasite dolu slota ikinci randevu engellenir (eşzamanlı iki istekte de).
+- [ ] CUSTOMER başka müşterinin tarla/randevusuna erişemez (otomatik test).
+- [ ] Herkese açık formda bot/spam denemesi rate limit'e takılır.
+````
+
+---
+
+## 📄 `fazlar/FAZ_05_Dron_Operasyon_ve_Fiyatlandirma_Motoru.md`
+
+````markdown
+# FAZ 05 — Operasyon & Fiyatlandırma Motoru (Saat / Dönüm / Hibrit)
+**Önkoşul:** Faz 4. **Kritik:** para hesabı burada başlar → önce test, sonra UI.
+
+## TODO
+### Model
+- [ ] `PricingSettings` (tek satır): defaultHourlyRate, defaultDecareRate (`Decimal(12,2)`), vatRate (`Decimal(5,2)`), vatMode `INCLUDED|EXCLUDED`, currency `TRY`.
+- [ ] `SprayingOperation`: customerId, fieldId, appointmentId?, operatorId, operationDate `@db.Date`, durationHours `Decimal(6,2)`, sprayedDecare `Decimal(10,2)`, pricingModel `PER_DECARE|HOURLY|HYBRID`, **snapshot:** unitHourlyRate, unitDecareRate, vatRate, vatMode; extraFee, discount, subtotal, vatAmount, totalAmount (`Decimal(12,2)`), paymentDueDate `@db.Date`, status `PLANNED|IN_PROGRESS|COMPLETED|CANCELLED`, chemicalUsed?, weatherNote?, deletedAt. İndeks: `customerId`, `operationDate`, `status`, `operatorId`.
+### Motor — `src/lib/pricing.ts` (saf fonksiyon, `Prisma.Decimal`)
+- [ ] `PER_DECARE`: dönüm × dönüm fiyatı · `HOURLY`: saat × saat fiyatı · `HYBRID`: ikisinin toplamı.
+- [ ] `+ extraFee − discount` (indirim ara toplamı geçemez, negatif toplam yok) → KDV dahil/hariç → `ROUND_HALF_UP` 2 hane.
+- [ ] **Vitest (zorunlu):** her model, kuruş yuvarlama, KDV dahil/hariç, sıfır/negatif/aşırı değer, indirim>tutar.
+- [ ] Sunucu doğrulaması (Zod): saat 0–24 (>0), dönüm > 0 ve makul üst sınır, fiyatlar ≥ 0. **İstemciden gelen toplam yok sayılır**; sunucu yeniden hesaplar ve snapshot yazar.
+### Arayüz `/dashboard/operations`
+- [ ] Yeni Operasyon: müşteri → tarla seçince dönüm otomatik dolar (düzenlenebilir); model seçildikçe **canlı** tutar önizlemesi (aynı `pricing.ts`).
+- [ ] Liste: sayfalı; müşteri/tarih/durum filtresi; durum rozeti.
+- [ ] "Tamamlandı" aksiyonu: onay diyaloğu; Faz 6'da **Alacak** oluşturma buraya bağlanır (şimdilik `// TODO(FAZ6)` kancası).
+- [ ] OPERATOR yalnız kendine atanan operasyonları görür/günceller; fiyat alanlarını **göremez/değiştiremez** (ADMIN).
+- [ ] Fiyat/birim değişikliği → AuditLog (eski/yeni).
+
+## DoD
+- [ ] Üç model kuruşu kuruşuna doğru (testler yeşil). Ayarlardaki fiyat değişince eski operasyon tutarı değişmez.
+- [ ] Negatif/0 saat-dönüm sunucuda reddedilir; manipüle edilmiş toplam yok sayılır.
+- [ ] `tsc` + `lint` + `build` + `test` ✓
+````
+
+---
+
+## 📄 `fazlar/FAZ_06_On_Muhasebe_Gelir_Gider_ve_Excel_Aktarim.md`
+
+````markdown
+# FAZ 06 — Ön Muhasebe: Alacak, Tahsilat, Gelir-Gider, Excel
+**Önkoşul:** Faz 5. **Büyük faz → 2 oturuma böl (A, B).** Kural: `@.agents/rules/03_para_zaman_veri.md`.
+
+## Muhasebe modeli (tek doğru kaynak)
+`Operasyon tamamlanır → Receivable (alacak)` · `Tahsilat = Transaction(INCOME, receivableId)` · `Kalan = toplam − Σtahsilat` · `OVERDUE vadeden hesaplanır` · gelir yalnız tahsilat/elle gelir kaydıyla oluşur.
+
+## Oturum A — Model & Servisler
+- [ ] `Receivable`: operationId unique, customerId, totalAmount, dueDate `@db.Date`, note, deletedAt. (Saklanan "ödenen/kalan" yok → aggregate ile.)
+- [ ] `Transaction`: type `INCOME|EXPENSE`, category (gelir: İlaçlama Hizmeti, Ek Hizmet · gider: Yakıt/Jeneratör, Batarya/Yedek Parça, İlaç Alımı, Bakım/Onarım, Personel, Diğer), amount `Decimal(12,2)` > 0, transactionDate `@db.Date`, paymentMethod `CASH|BANK_TRANSFER|CREDIT_CARD|CHECK`, customerId?, receivableId?, description, receiptNo?, reversedById?, deletedAt, createdById. İndeks: `transactionDate`, `type`, `category`, `customerId`, `receivableId`.
+- [ ] Faz 5 kancasını bağla: operasyon `COMPLETED` → `Receivable` (tek `$transaction`; aynı operasyona ikinci alacak oluşmaz).
+- [ ] `finance.service.ts`: `addExpense`, `addIncome`, `collectPayment(receivableId, amount, method)` (**tahsilat ≤ kalan**, tek transaction), `reverseTransaction(id, reason)` — **silme yerine ters kayıt**; hepsi AuditLog.
+- [ ] Vitest: kısmi tahsilat (10.000 ₺ borç, 4.000 tahsil → kalan 6.000), fazla tahsilat reddi, ters kayıt, çift alacak engeli.
+
+## Oturum B — Ekran & Excel
+- [ ] `/dashboard/finance` (yalnız ADMIN): tarih aralığı (Bu Ay/Geçen Ay/Bu Yıl/Özel) + tür/kategori/müşteri filtre; özet kartları (Gelir, Gider, Net, Marj%) `aggregate` ile; Recharts aylık gelir-gider çubuk + gider pastası (lazy).
+- [ ] Sayfalı gelir-gider tablosu, `+ Gelir`/`+ Gider` modalları, tahsilat modalı.
+- [ ] Dashboard KPI kartlarını gerçek veriyle doldur (`revalidateTag` ile mutasyonda güncelle); kart tıklaması filtreli listeye gider. Müşteri tablosundaki **Bakiye** sütununu doldur.
+- [ ] `POST /api/finance/export-excel` (ADMIN, `requireRole`, rate limit, tarih aralığı üst sınırı, AuditLog `EXPORT`): ExcelJS, **3 sekme** —
+  1. `Özet Rapor` (aralık, toplam gelir/gider/net)
+  2. `Gelir-Gider Detay` (Tarih, Tür, Kategori, Müşteri, Yöntem, Açıklama, Tutar; otomatik filtre; `SUBTOTAL(109,…)` alt toplam + formül `result` değeri)
+  3. `Bekleyen Alacaklar` (Müşteri, Telefon, Toplam, Ödenen, Kalan, Vade, Durum)
+- [ ] Biçim: koyu başlık, `#,##0.00 "₺"`, sütun genişliği, dondurulmuş başlık; telefon metin hücresi (`0 5xx…`).
+- [ ] **Güvenlik:** kullanıcı metni asla formül hücresi olmaz (string tipi) + `= + - @ \t \r` ile başlayanlara `'` önleme; sabit dosya adı `DROTAR_Rapor_{yyyy-MM-dd}.xlsx`.
+- [ ] Toast: "Excel dosyan indirildi." İndirme butonunda spinner.
+
+## DoD
+- [ ] Gelir/gider/tahsilat eklenince KPI ve tablolar güncellenir; "tamamlanmış ama tahsil edilmemiş" iş gelir sayılmaz.
+- [ ] Filtreli aralık `.xlsx` olarak iner, Excel'de hatasız açılır, formül enjeksiyon testi (`=1+1`, `@SUM(1)`) metin kalır.
+- [ ] Silme yok: ters kayıt + AuditLog; `deletedAt` ile soft delete.
+- [ ] OPERATOR/CUSTOMER bu endpoint'e `403` alır. Testler ✓
+````
+
+---
+
+## 📄 `fazlar/FAZ_07_Otomatik_Odeme_Hatirlatma_ve_Bildirimler.md`
+
+````markdown
+# FAZ 07 — Vade Takibi & Otomatik Hatırlatma
+**Amaç:** Kimden ne kadar alınacağını göster; vade yaklaşınca müşteriye otomatik SMS/e-posta; WhatsApp tek tıkla.
+**Önkoşul:** Faz 6 + Faz 0'daki SMS sağlayıcı/başlık onayı.
+
+## TODO
+### Model
+- [ ] `NotificationLog`: customerId, receivableId?, channel `SMS|EMAIL|WHATSAPP_LINK`, recipientMasked, template, status `SENT|FAILED|SKIPPED`, providerRef?, error?, sentAt, dedupeKey **unique** (`{receivableId}:{kind}:{yyyy-MM-dd}`) → mükerrer mesajı **DB seviyesinde** engeller.
+- [ ] `ReminderSettings`: kanal tercihleri, gün kuralları (varsayılan: vadeden **3 gün önce**, **vade günü**, **3 gün sonra**), şablonlar, sessiz saat (09:00–20:00 TR), müşteri başına opt-out (`reminderOptOut`).
+### Ödeme Takip Merkezi `/dashboard/payments`
+- [ ] Renk+ikon kodlu liste: 🔴 Gecikmiş · 🟡 Önümüzdeki 7 gün · 🟢 Tamamlanan (durum **hesaplanır**).
+- [ ] Satır: Müşteri, Telefon, Operasyon tarihi, Toplam, Ödenen, **Kalan**, Vade, Son hatırlatma. Üstte toplam alacak özeti.
+- [ ] Aksiyonlar: **Tahsilat Ekle** (Faz 6 servisi) · **Şimdi Hatırlat** (SMS/e-posta, onay diyaloğu, mesaj önizleme) · **WhatsApp'ta Aç** (`https://wa.me/<numara>?text=<url-encoded şablon>` — API yok).
+- [ ] Bildirim geçmişi sekmesi (kime/ne zaman/hangi mesaj/durum).
+### Servisler
+- [ ] `notification.service.ts`: sağlayıcı arayüzü (`SmsProvider`, `EmailProvider`) — gerçek sağlayıcı env ile; dev'de **konsol sürücüsü** (gerçek mesaj atma).
+- [ ] Şablon (Türkçe, değişkenler kaçışlanmış): *"Sayın {Ad}, {Tarih} tarihli {Dönüm} dönüm dron ilaçlama hizmetiniz için {KalanTutar} tutarındaki ödemenin son günü {Vade}. Ödeme yaptıysanız dikkate almayınız. — DROTAR"* (SMS karakter sınırı/Türkçe karakter maliyetini kontrol et).
+- [ ] **Cron** `GET /api/cron/payment-reminders`: `Authorization: Bearer ${CRON_SECRET}` sabit-zamanlı doğrulama → yoksa `401`. Akış: uygun alacakları bul → `dedupeKey` ile ekle (çakışırsa atla) → gönder → sonucu logla. **Idempotent**; tek hata diğerlerini durdurmaz; zaman aşımına karşı partiler.
+- [ ] `vercel.json` cron: `0 6 * * *` (= TR 09:00, UTC'de 06:00).
+- [ ] Müşteri e-postasında/SMS'inde ödeme bilgisi: IBAN vb. **Ayarlar'dan** gelir (koda gömülmez).
+- [ ] Vitest: tarih penceresi seçimi, dedupe, sessiz saat, opt-out.
+
+## DoD
+- [ ] Vadesi yaklaşan/geciken müşteriler `/dashboard/payments` üstünde görünür; doğru tutar/vade ile mesaj gider.
+- [ ] Geçersiz `CRON_SECRET` → `401`. Aynı gün aynı borç için ikinci otomatik mesaj **gitmez**.
+- [ ] Gerçek bir test numarasına SMS ve e-posta ulaştı (manuel doğrulama).
+````
+
+---
+
+## 📄 `fazlar/FAZ_08_Ekstra_Pro_Ozellikler_Stok_Filo_HavaDurumu.md`
+
+````markdown
+# FAZ 08 — Sektörel Pro Özellikler (Hava, Filo, Stok, PDF, PWA)
+**Önkoşul:** Faz 7. **Büyük faz → 3 oturum (A: Hava, B: Filo+Stok, C: PDF+PWA).**
+
+## Oturum A — Hava durumu & uçuş uygunluğu
+- [ ] `weather.service.ts`: Open-Meteo (**ticari plan/anahtar**, Faz 0) — tarla koordinatı veya ilçe merkezinden saatlik rüzgâr, sıcaklık, yağış olasılığı. Sonuç **1 saat cache** (koordinat yuvarlanmış anahtarla); hata/limitte son başarılı veri + "güncel olmayabilir" uyarısı. Ekranda "Weather data by Open-Meteo.com" atfı.
+- [ ] **Uygunluk rozeti** (Tasarım §2; eşikler `Ayarlar`'dan değiştirilebilir, aşağıdakiler **örnek varsayılan**; ilaç etiketi/mevzuat kurallarını esas al):
+  🟢 rüzgâr < 12 km/s ve yağış yok → "İlaçlamaya Uygun" · 🟡 12–18 → "Dikkatli Uçuş" · 🔴 > 18 veya yağış → "Uçuş Riskli / Sürüklenme Riski".
+- [ ] Rozeti Dashboard ve Randevu/Operasyon formunda göster; saatlik mini grafik (lazy).
+## Oturum B — Filo & stok (`/dashboard/inventory`)
+- [ ] `Drone` (model, seriNo unique, toplamUçuşSaati, sonBakım, sonrakiBakımSaati, durum), `Battery` (kod, döngü sayısı, sağlık %), `MaintenanceLog`.
+- [ ] Operasyon tamamlanınca dron uçuş saati artar; bakım eşiğine yaklaşınca Dashboard uyarı kartı.
+- [ ] `ChemicalStock` (ad, birim L/Kg, mevcut, kritikEşik, birimMaliyet) + **`StockMovement`** (IN/OUT/ADJUST, miktar, operationId?, neden). Mevcut stok = hareketlerden türetilir/aynı transaction'da güncellenir.
+- [ ] Operasyona ilaç miktarı girilince stok düşümü **aynı `$transaction`**'da; **stok eksiye düşmez**; operasyon iptalinde ters hareket.
+- [ ] Kritik seviye altı uyarı kartı. (Opsiyonel) pilot belgesi/sigorta/ruhsat bitiş tarihi hatırlatması.
+## Oturum C — PDF makbuz & PWA
+- [ ] Operasyon/tahsilat için PDF (`@react-pdf/renderer`): logo, işletme bilgisi, müşteri, tarih, saat/dönüm dökümü, KDV, toplam. **Türkçe karakterli TTF göm** (varsayılan PDF fontlarında ş ğ ı İ bozulur). Yetki: ADMIN, ve müşteri **yalnız kendi** makbuzu.
+- [ ] PWA: `manifest.json` (ad DROTAR, ikonlar, `theme_color:#15803D`), service worker. **Yalnız statik varlıklar cache'lenir; oturumlu/finansal sayfalar ve API yanıtları ASLA cache'lenmez** (ortak cihaz gizliliği). Çevrimdışıyken üstte "Çevrimdışı moddasın" bandı; çevrimdışı yazma yok.
+
+## DoD
+- [ ] Randevu/operasyon ekranında güncel rüzgâr + uygunluk görünür; eşikler Ayarlar'dan değişir.
+- [ ] Stok operasyonla düşer, eksiye inmez, iptalde geri gelir; kritik uyarı çalışır.
+- [ ] PDF Türkçe karakterlerle doğru; başka müşterinin makbuzu `403`.
+- [ ] Ana ekrana eklenebilir; çıkış yapılınca önbellekte kişisel veri kalmaz.
+````
+
+---
+
+## 📄 `fazlar/FAZ_09_Performans_Guvenlik_Testi_ve_Canliya_Alma.md`
+
+````markdown
+# FAZ 09 — Test, Güvenlik Denetimi, Performans, Canlıya Alma
+**Önkoşul:** Faz 1–8. Yeni özellik yok; yalnız doğrulama/sertleştirme.
+
+## TODO
+### Uçtan uca test (Playwright)
+- [ ] Akış: giriş → müşteri+tarla → randevu (müşteri portalından) → onay → operasyon (hibrit) → tamamlama → alacak → kısmi tahsilat → Dashboard → Excel indir → hatırlatma (cron, test anahtarıyla).
+- [ ] Negatif testler: yanlış şifre mesajı, 5 hata sınırı, oturumsuz `/dashboard`, CUSTOMER→`/dashboard` ve başka müşteri verisi (IDOR), OPERATOR→finans, geçersiz `CRON_SECRET`, Excel formül enjeksiyonu, çift randevu yarışı, fazla tahsilat.
+### Güvenlik denetimi
+- [ ] Tüm Route Handler/Server Action listesini çıkar → her birinde oturum+rol+Zod olduğunu **tek tek** işaretle (tablo `docs/GUVENLIK_KONTROL.md`).
+- [ ] `npm audit` (kritik/yüksek = 0); Next.js ve kimlik kütüphanesi **güncel yama sürümünde**.
+- [ ] `grep` kontrolleri: `dangerouslySetInnerHTML`, `$queryRawUnsafe`, `localStorage`, `console.log` ile PII, `NEXT_PUBLIC_` ile sır.
+- [ ] Başlıklar/CSP: securityheaders benzeri tarama; prod'da stack trace yok.
+- [ ] `/dashboard/settings/audit-logs` (ADMIN): filtreli, sayfalı denetim kaydı.
+- [ ] KVKK: aydınlatma metni yayında, müşteri anonimleştirme prosedürü çalışıyor.
+### Performans
+- [ ] Ağır bileşenlerin `next/dynamic` olduğunu, listelerin sayfalı ve sorguların `select`'li olduğunu, `@@index`'lerin kullanıldığını (`EXPLAIN` ile 2–3 kritik sorgu) doğrula.
+- [ ] Lighthouse (mobil): Performance > 90, Accessibility > 95, Best Practices > 95.
+### Canlıya alma
+- [ ] Prod env: `DATABASE_URL`, `DIRECT_URL`, `AUTH_SECRET`, `CRON_SECRET`, `RESEND_API_KEY`, SMS anahtarları, `NEXT_PUBLIC_APP_URL`, Turnstile anahtarları — hepsi platform sır deposunda.
+- [ ] `vercel.json` cron `0 6 * * *`; HTTPS/HSTS/alan adı yönlendirmesi; `prisma migrate deploy`.
+- [ ] **Yedek:** otomatik günlük yedek açık + **geri yükleme tatbikatı** yapıldı, `docs/YEDEKLEME.md` yazıldı.
+- [ ] İzleme: hata takibi (ör. Sentry) PII maskeli; cron başarısızlık uyarısı.
+- [ ] İlk admin: seed ile oluştur, `mustChangePassword` ile şifreyi değiştir; seed şifresini sil.
+- [ ] Son kontrol: `npx tsc --noEmit && npm run lint && npm run test && npm run build`.
+
+## DoD
+- [ ] Uçtan uca akış + negatif testler yeşil; güvenlik tablosunda açık madde yok.
+- [ ] Canlı ortam HTTPS'te hızlı/kararlı; yedek geri yükleme denendi; gerçek SMS/e-posta hatırlatma ulaştı.
+````
+
+---
+
+## 📄 `.agents/rules/01_calisma_ve_token.md`
+
+````markdown
+---
+trigger: always_on
+---
+# DROTAR — Çalışma & Token Kuralları
+
+Proje: **DROTAR** (dron ilaçlama ön muhasebe + randevu). Arayüz Türkçe, kod/DB/dosya adları İngilizce.
+
+## Kapsam
+- Yalnızca kullanıcının verdiği **aktif faz** dosyasındaki TODO'ları yap. Sonraki fazın kodunu yazma.
+- Önce **en fazla 10 satırlık plan** ver, onay bekle. Onaydan sonra uygula.
+- Belirsizlikte tek soru sor; mantıklı varsayılanı seçip varsayımı 1 satırla belirt.
+
+## Token disiplini
+- Dosyayı sohbete yapıştırma; değişen yolları ve 1 satır özet yaz. Son yanıt ≤ 10 satır.
+- Değişmeyen dosyaları yeniden okuma/yeniden yazma. Hedefli düzenleme (diff) yap. Büyük dosyada `grep`/satır aralığı kullan.
+- Hiçbir dosya ~250 satırı aşmasın; böl (`components/`, `server/services/`).
+- Hata düzeltirken yalnız hatayı ve ilgili dosyayı ele al; alakasız refactor yapma.
+- Yeni paket eklemeden önce `npm view <paket>` ile güncel sürüm ve bakım durumuna bak; gereksiz bağımlılık ekleme.
+
+## Kalite
+- Strict TypeScript, `any` yasak. UI içinde DB sorgusu yazma (`src/server/` katmanı).
+- Faz sonu zorunlu: `npx tsc --noEmit && npm run lint && npm run build` + ilgili testler. Çalıştırmadan "bitti" deme.
+- Şema değişince Prisma migration üret. Faz sonunda tek, anlamlı commit önerisi ver.
+- Gizli bilgi (anahtar, şifre, token) koda, loga, commit'e yazılmaz.
+````
+
+---
+
+## 📄 `.agents/rules/02_guvenlik.md`
+
+````markdown
+---
+trigger: always_on
+---
+# DROTAR — Güvenlik Kuralları (sıfır güven)
+
+## Kimlik doğrulama
+- Şifre: Argon2id veya bcrypt (cost ≥ 12) — kütüphanenin güvenli varsayılanı. Min 10 karakter, üst sınır ≥ 64. Düz metin asla.
+- Giriş hatası **tek mesaj**: `E-posta adresi veya şifre hatalı.` (hesap var/yok sızdırma). Var olmayan e-postada da sahte hash karşılaştır (zamanlama farkı olmasın).
+- Brute-force: **IP + e-posta anahtarıyla** DB tabanlı rate limit (serverless'ta bellek içi sayaç ÇALIŞMAZ). 15 dk'da 5 hata → geçici bekleme + geri sayım. Kullanıcı satırını kalıcı kilitleme (admin'i dışarıda bırakma saldırısı).
+- Oturum: `HttpOnly`, `Secure`, `SameSite=Lax` cookie; DB'de tutulan, iptal edilebilir oturum tercih edilir. `localStorage`/`sessionStorage`'a token/hassas veri YASAK.
+- Şifre sıfırlama: tek kullanımlık, 30 dk geçerli, DB'de hash'li token; e-posta var/yok ayrımı yapma.
+
+## Yetkilendirme
+- Roller: `ADMIN`, `OPERATOR`, `CUSTOMER`. Matris `FAZ_02`'de.
+- **Her** Server Action / Route Handler / veri fonksiyonu kendi içinde oturum+rol kontrolü yapar (`requireRole`). `proxy.ts` yalnızca ilk kapıdır; tek savunma olamaz (Next.js middleware atlatma açığı geçmişte yaşandı).
+- IDOR: müşteri verisi `Customer.userId = session.user.id` ile **Customer.id çözülerek** filtrelenir. `user.id` ile `customerId` karıştırma.
+- Müşteri arayüzü `/portal` altında, personel `/dashboard` altında; birbirinin layout'unu kullanmaz.
+
+## Girdi / çıktı
+- Her giriş sunucuda **Zod** ile doğrulanır (tip, aralık, uzunluk). İstemci doğrulaması sadece UX içindir.
+- Yasak: `$queryRawUnsafe`, `dangerouslySetInnerHTML`, `eval`. Kullanıcı metni asla HTML/URL olarak güvenilmez.
+- Para/toplam tutar **her zaman sunucuda** yeniden hesaplanır.
+- Dışa aktarım (Excel/CSV): metin hücreleri string tipinde yazılır, `= + - @ \t \r` ile başlayan kullanıcı metni `'` ile önlenir; dosya adı sabit/sanitize.
+- Herkese açık formlar (randevu talebi): Cloudflare Turnstile/hCaptcha + honeypot + rate limit.
+
+## Sır, log, başlıklar
+- Sırlar yalnız `.env` (git'e girmez). `src/lib/env.ts` Zod ile doğrular. `NEXT_PUBLIC_` ile sır yayma.
+- `AuditLog`: giriş/başarısız giriş, rol değişimi, gelir-gider ekle/sil/düzenle, fiyat değişimi, tahsilat, dışa aktarım (kim, ne zaman, eski/yeni değer, IP). Append-only. Log'a şifre/token/tam telefon yazma.
+- Başlıklar: CSP (nonce), `frame-ancestors 'none'`, `X-Content-Type-Options: nosniff`, `Referrer-Policy`, HSTS, `Permissions-Policy`.
+- Prod'da stack trace/DB hatası kullanıcıya gösterilmez; genel Türkçe hata + referans kodu.
+- Cron/webhook: `Authorization: Bearer ${CRON_SECRET}`, sabit-zamanlı karşılaştırma, geçersizse `401`.
+````
+
+---
+
+## 📄 `.agents/rules/03_para_zaman_veri.md`
+
+````markdown
+---
+trigger: always_on
+---
+# DROTAR — Para, Zaman, Veri Kuralları
+
+## Para
+- DB: `Decimal(12,2)`. Kod: `Prisma.Decimal`/`decimal.js` ile hesap, **`Number` ile para hesabı YASAK**. Yuvarlama: ROUND_HALF_UP, 2 hane.
+- `Decimal` Client Component'e geçmez; `string` olarak serileştir. Girişte `string → Decimal` ayrıştır.
+- Fiyat değişse de geçmiş operasyon bozulmaz: operasyon anında birim fiyat/KDV **snapshot** alınır.
+
+## Muhasebe modeli (tek doğru kaynak)
+- Operasyon tamamlanınca **Alacak (Receivable)** doğar — bu henüz GELİR değildir.
+- **Tahsilat** = `Transaction(type=INCOME, receivableId)`. Gelir yalnızca tahsilatla/elle gelir kaydıyla oluşur (nakit esaslı).
+- Kalan = toplam − Σ tahsilat (aggregate ile). Tahsilat ≤ kalan. `OVERDUE` saklanmaz, vade tarihinden **hesaplanır**.
+- Kayıt düzeltme: silme yerine **ters kayıt/iptal** + AuditLog nedeni. Kalıcı silme yok (`deletedAt`).
+- Çok tablolu yazımlar (operasyon+alacak+stok, tahsilat+alacak) tek `prisma.$transaction` içinde. Stok eksiye düşmez.
+
+## Zaman
+- Saat dilimi `Europe/Istanbul` (UTC+3). Anlık zamanlar UTC saklanır; **vade/randevu günü** `@db.Date` (saatsiz).
+- Vercel cron UTC çalışır: TR 09:00 = `0 6 * * *`.
+
+## Biçim (tr-TR)
+- `Intl.NumberFormat('tr-TR', {style:'currency', currency:'TRY'})` → `1.250,00 ₺`. Tarih `gg.aa.yyyy`. Dönüm: 2 hane.
+- `<html lang="tr">`. Font `latin` + `latin-ext` (ş ğ ı İ ö ü ç). PDF'te Türkçe karakterli TTF göm.
+- Telefon: `0 5xx xxx xx xx` gösterim, `+905xxxxxxxxx` saklama; doğrulama Zod'da.
+
+## KVKK
+- Müşteri formunda aydınlatma metni bağlantısı. Gereksiz kişisel veri toplama.
+- Silme talebi: finansal satırlar kalır, kişisel alanlar anonimleştirilir (yasal saklama süresi için mali müşavire danış).
+````
+
+---
+
+## 📄 `.agents/rules/04_ui_ux.md`
+
+````markdown
+---
+trigger: model_decision
+description: "Arayüz, bileşen, sayfa, stil, tema, form, tablo veya sol menü yazılırken/değiştirilirken uygula."
+---
+# DROTAR — UI/UX Kuralları
+Tek kaynak: `@docs/TASARIM_SISTEMI.md` (token, bileşen, ekran düzenleri). Önizleme: `docs/drotar-stil-onizleme.html`.
+
+- shadcn/ui + Tailwind; renkler **yalnız CSS token**'larından (`var(--primary)`), sabit hex yazma.
+- Kontrast WCAG AA: metin ≥ 4.5:1, form kenarlığı/ikon ≥ 3:1. **Amber metinde `amber-700`**, `amber-600/500` yalnız dolgu/ikon (koyu metinle).
+- Durum yalnız renkle verilmez: **ikon + Türkçe etiket + renk** (renk körlüğü, güneş ışığı).
+- Dokunmatik hedef ≥ 44×44 px. Odak halkası görünür. `prefers-reduced-motion` desteği.
+- Rakam/para sütunları `tabular-nums`, sağa hizalı.
+- Her liste: Skeleton (yükleme), Empty State (ikon+metin+CTA), hata durumu (yeniden dene).
+- Form: alan altı Türkçe hata, `aria-invalid`, kaydet butonu `disabled`+spinner (çift tık yok). Silme/iptal → onay diyaloğu.
+- İşlem sonucu → Toast (sonner). Hata kutusu `role="alert"`.
+- Mobil: alt gezinme (4 sekme + "Daha"), masaüstü: daraltılabilir koyu yeşil sol menü. Yatay taşma yok (360 px'te test et).
+````
+
+---
+
+## 📄 `.agents/rules/05_performans.md`
+
+````markdown
+---
+trigger: model_decision
+description: "Veritabanı sorgusu, Prisma şeması, liste/tablo, grafik, cache veya yükleme performansı ile ilgili kod yazılırken uygula."
+---
+# DROTAR — Performans Kuralları
+- Veri okuma varsayılan Server Component'te; `'use client'` yalnız etkileşimli uçta (form, grafik, modal).
+- Ağır parçalar (Recharts, takvim, PDF) `next/dynamic` ile lazy.
+- Tüm listeler sunucu taraflı sayfalamalı; arama 300 ms debounce. Sınırsız `findMany` yasak.
+- Prisma: sık filtrelenen alanlara `@@index` (`customerId`, `date`, `status`, `dueDate`, `type`); `select` ile dar sorgu; N+1 yasak.
+- Toplamlar (`gelir/gider/alacak`) `aggregate`/`groupBy` ile DB'de hesaplanır.
+- Dashboard özetleri `unstable_cache`/`revalidateTag` stratejisiyle; mutasyon sonrası `revalidatePath/Tag`.
+- Prisma bağlantısı pooler üzerinden (Neon/Supabase pooled URL); `PrismaClient` singleton.
+- Görseller `next/image`; fontlar `next/font` (self-host). Dış hava durumu çağrıları 1 saat cache'lenir.
+- Excel dışa aktarım: tarih aralığı üst sınırı + streaming writer; büyük veri istek içinde RAM'e yığılmaz.
+````
+
+---
+
+## 📄 `docs/TASARIM_SISTEMI.md`
+
+````markdown
+# DROTAR Tasarım Sistemi
+
+Görsel referans: `docs/drotar-stil-onizleme.html` (tarayıcıda aç). Logo: `public/brand/drotar-logo.svg`.
+Karakter: **güvenilir + modern AgriTech** — koyu orman yeşili menü, ferah açık yüzeyler, amber vurgu, yumuşak köşe (16 px), hafif gölge.
+
+## 1. Renk token'ları (`src/app/globals.css`, tek kaynak)
+Kontrast değerleri WCAG hesabıyla doğrulandı.
+
+```css
+:root {
+  --bg:#F8FAFC; --surface:#FFFFFF; --surface-2:#F1F5F9; --border:#E2E8F0;
+  --control-border:#64748B;            /* form kenarı ≥3:1 */
+  --text:#0F172A; --muted:#475569;     /* 17:1 / 7.6:1 */
+  --primary:#15803D; --primary-hover:#166534; --on-primary:#FFFFFF; /* 5.0:1 / 7.1:1 */
+  --primary-soft:#ECFDF5; --primary-ink:#166534;
+  --accent:#B45309; --accent-fill:#F59E0B; --accent-soft:#FFFBEB; --accent-ink:#92400E; /* amber METİN = 700 (5.0:1) */
+  --danger:#B91C1C; --danger-soft:#FEF2F2; --danger-ink:#991B1B;
+  --info:#1D4ED8; --info-soft:#EFF6FF; --info-ink:#1E40AF;
+  --ring:#16A34A;
+  --sidebar-bg:#052E16; --sidebar-text:#D1FAE5; --sidebar-muted:#86EFAC; --sidebar-active:#FBBF24; /* 13:1 / 10.6:1 */
+  --radius:16px; --radius-sm:10px;
+  --shadow:0 1px 2px rgb(15 23 42/.06),0 4px 16px rgb(15 23 42/.06);
+}
+.dark {
+  --bg:#020617; --surface:#0F172A; --surface-2:#1E293B; --border:#1E293B;
+  --control-border:#94A3B8; --text:#F1F5F9; --muted:#94A3B8;
+  --primary:#34D399; --primary-hover:#6EE7B7; --on-primary:#022C22;  /* 7.9:1 */
+  --primary-soft:#052E1A; --primary-ink:#6EE7B7;
+  --accent:#FBBF24; --accent-soft:#2A1B05; --accent-ink:#FCD34D;
+  --danger:#F87171; --danger-soft:#2A0A0A; --danger-ink:#FCA5A5;
+  --info:#60A5FA; --info-soft:#0B1B3A; --info-ink:#93C5FD;
+  --ring:#34D399; --sidebar-bg:#031A0D;
+}
+```
+
+## 2. Durum rozetleri (renk + ikon + etiket — sadece renk yetmez)
+| Durum | İkon (lucide) | Etiket | Renk |
+|---|---|---|---|
+| Ödendi / Tamamlandı | `CheckCircle2` | Ödendi | primary-soft / primary-ink |
+| Vadesi yaklaşıyor | `Clock` | X gün kaldı | accent-soft / accent-ink |
+| Gecikmiş | `AlertTriangle` | X gün gecikti | danger-soft / danger-ink |
+| Bekliyor / Randevu | `CalendarClock` | Onay bekliyor | info-soft / info-ink |
+| Uçuş uygun / dikkat / riskli | `Wind` | İlaçlamaya Uygun / Dikkatli Uçuş / Riskli | primary / accent / danger |
+
+## 3. Tipografi
+- Font: **Inter** (`next/font/google`, `subsets:['latin','latin-ext']`, `display:'swap'`). Marka yazısı `DROTAR`: 800 ağırlık, harf aralığı `0.08em`.
+- Ölçek: H1 28/36 · H2 22/30 · H3 18/26 · gövde 16/24 · tablo 14/20 · etiket 12/16. Min gövde 16 px (tarlada güneş altında).
+- Sayısal: `font-variant-numeric: tabular-nums`; KPI rakamı `clamp(20px,1.7vw,28px)` · 700 · `white-space:nowrap` (para rakamı asla alt satıra kırılmaz).
+- `text-transform: uppercase` kullanma (Türkçe i/İ sorunu); gerekirse `lang="tr"` ile.
+
+## 4. Yerleşim
+- **Masaüstü**: sol menü 264 px (daraltılınca 72 px), içerik `max-w-7xl`, kart boşluğu 24 px, 8 px grid.
+- **Sol menü**: koyu orman yeşili; öğe yüksekliği 44 px; aktif öğe = `rgb(255 255 255/.10)` zemin + sol 4 px **amber** çubuk + beyaz metin; üstte logo+DROTAR; altta kullanıcı kartı + tema anahtarı.
+- **Mobil (<1024 px)**: alt gezinme 4 sekme (Genel, Randevu, Finans, Ödemeler) + "Daha" (Drawer: kalan modüller). Üst çubukta logo + bildirim.
+- **Topbar**: breadcrumb, arama (`⌘K`), bildirim zili (okunmamış sayacı), profil menüsü.
+
+## 5. Ekran düzenleri
+**Giriş (`/login`)** — iki kolon. Sol (≥1024 px): `--sidebar-bg` zemin, ince "tarla sırası" çizgi deseni (SVG, %8 opaklık), büyük logo, slogan *"Tarlanızın ilaçlaması, hesabınız tek yerde."*, 3 madde (Randevu · Muhasebe · Hatırlatma). Sağ: beyaz kart (max 420 px), başlık "Hoş geldiniz", e-posta, şifre (göz ikonu), "Giriş Yap" (tam genişlik, 48 px), hata kutusu `role="alert"` formun üstünde. Mobilde sol kolon gizlenir, üstte küçük logo.
+
+**Genel Bakış** — Satır 1: 4 KPI kartı (ikon rozeti + rakam + küçük trend `↑ %12`), kart tıklanınca filtreli listeye gider. Satır 2: (sol 2/3) Aylık Gelir–Gider çubuk grafik; (sağ 1/3) Uçuş Uygunluk kartı (rüzgar, sıcaklık, yağış). Satır 3: Yaklaşan randevular listesi + Vadesi yaklaşan ödemeler (renk kodlu). Üstte hızlı işlem butonları: `+ Operasyon` (primary), `+ Gelir/Gider`, `+ Randevu` (outline).
+
+**Tablolar** — başlık yapışkan, satır yüksekliği 52 px, zebra yok (hover `--surface-2`), sağda `⋯` eylem menüsü, üstte arama + filtre çipleri + "Excel'e Aktar". Mobilde satır → kart.
+
+## 6. Bileşen özeti
+- Buton: primary (dolgu), secondary (`--surface-2`), outline, danger, ghost; yükseklik 44/48; `loading` durumu.
+- Kart: `--surface`, 1 px `--border`, `--shadow`, radius 16.
+- Input: yükseklik 44, kenar `--control-border`, odakta 2 px `--ring` halkası, hata durumunda `--danger` + altta mesaj.
+- Diyalog: radius 20, üstte başlık, altta sağa hizalı eylemler; silme diyaloğu kırmızı onay butonu.
+- Toast: sağ üst, 4 sn, ikonlu (başarı/hata/bilgi).
+- Empty State: 48 px ikon rozeti, 1 cümle açıklama, birincil CTA.
+- Hareket: 150–200 ms ease-out; `prefers-reduced-motion`'da kapalı.
+
+## 7. Boş/yükleme/hata metinleri (Türkçe, kısa)
+- Boş: "Henüz müşteri yok. İlk müşterini ekleyerek başla." · Hata: "Bir şeyler ters gitti. Tekrar dene." (+ referans kodu).
+- Başarı: "Kaydedildi." · "Excel dosyan indirildi." · Silme: "Bu kayıt silinsin mi? Bu işlem geri alınamaz."
+````
+
+---
+
+## 📄 `docs/INCELEME_RAPORU.md`
+
+````markdown
+# DROTAR — İnceleme Raporu (v1 → v2)
+
+Orijinal paket (14 dosya, 38 KB) sağlam bir iskeletti: faz bölümü, TODO + DoD yapısı, Decimal/RBAC/audit farkındalığı iyiydi. Aşağıda **bulduğum sorunlar** ve **ne yaptığım** var.
+
+## 🔴 Kritik (yanlış çalışır / güvenlik riski)
+| # | Sorun | Çözüm (v2) |
+|---|---|---|
+| 1 | **Muhasebe mantığı**: "Operasyon tamamlanınca muhasebe/alacak kaydı" belirsizdi; `PaymentPlan` + `Transaction` iki doğru kaynak → tahsil edilmemiş iş gelir görünebilir, kalan tutar tutarsızlaşır | `Receivable` (alacak) + **tahsilat = INCOME Transaction**; kalan = toplam − Σtahsilat; silme yerine **ters kayıt** (Faz 6, kural 03) |
+| 2 | **IDOR örneği hatalı**: `where:{customerId: session.user.id}` — `user.id` ≠ `customer.id` | `requireCustomerId()` ile `Customer.userId` üzerinden çözme (Faz 2, kural 02) |
+| 3 | **Kilitleme tasarımı**: kullanıcı satırında kilit → saldırgan admin'i dışarıda bırakabilir, "kilitli" mesajı hesap varlığını sızdırır; bellek içi sayaç serverless'ta çalışmaz | IP+e-posta anahtarlı **DB tabanlı rate limit**, kalıcı kilit yok, var olmayan e-postada sahte hash (Faz 1–2) |
+| 4 | **Tek savunma = middleware**: Next.js'te geçmişte middleware atlatma açığı yaşandı; v16'da `middleware.ts` → `proxy.ts` | `proxy.ts` yalnız ilk kapı; her Server Action/DAL kendi içinde yetki kontrolü |
+| 5 | **Seed**: varsayılan Admin/Pilot/Müşteri hesapları → prod'da bilinen şifre riski | Şifre env'den, `mustChangePassword`, demo veri yalnız dev (Faz 2, 9) |
+| 6 | **Open-Meteo ücretsiz katmanı ticari kullanıma kapalı** (resmi şartlar) | Ücretli plan/alternatif kararı Faz 0'a, atıf + 1 sa cache (Faz 8) |
+| 7 | **Cron saati**: Vercel UTC çalışır; "09:00" yazılırsa TR 12:00 olur. Cron kimliği yalnız "header" denmişti | `0 6 * * *` (= TR 09:00), `Authorization: Bearer`, sabit-zamanlı karşılaştırma, `dedupeKey` **unique** (DB seviyesinde mükerrer engeli) |
+| 8 | **Auth.js v5 bakım modunda** (Eylül 2025'ten beri Better Auth ekibi; yeni projeler için Better Auth öneriliyor) | Varsayılan **Better Auth** (iptal edilebilir DB oturumu); Auth.js notları Faz 0'da |
+
+## 🟠 Önemli (eksik / kullanılabilirlik)
+- **Eksik akışlar eklendi:** şifre sıfırlama, kullanıcı (operatör) yönetimi, müşteri portal daveti, **Rol–Yetki matrisi** (Faz 2), randevu **yarış durumu** (tek transaction + kısıt), herkese açık formda **Turnstile + honeypot + rate limit**.
+- **CUSTOMER `/dashboard` layout'unu paylaşıyordu** → ayrı `/portal` (Faz 3–4).
+- **Excel:** `exceljs` metni zaten string yazar; yine de `= + - @` yanında **`\t \r`** eklendi, telefon `+` sorunu ve `SUBTOTAL`+`result` değeri not edildi; üst tarih sınırı + streaming (Faz 6).
+- **Stok:** yalnız "düş" yerine **`StockMovement`** + eksiye düşmeme + iptalde ters hareket (Faz 8).
+- **Test yoktu:** Vitest (fiyat, tahsilat, yetki) + Playwright (uçtan uca + negatif) eklendi (Faz 2, 5, 6, 9).
+- **Türkiye'ye özgü:** SMS başlık onayı ve İYS, gerçekçi WhatsApp (önce `wa.me` bağlantısı), KVKK aydınlatma/anonimleştirme, mevzuat notu (SHGM/Tarım Bakanlığı) — **Faz 0**.
+- **PWA gizlilik:** finansal/oturumlu sayfalar cache'lenmez (Faz 8). Yedek **geri yükleme tatbikatı** (Faz 9).
+- `Decimal` Client Component'e geçmez → string; `Number` ile para hesabı yasak (kural 03).
+
+## 🎨 Tasarım & UX
+- **Kontrast hatası:** önerilen `amber-600 #D97706` beyaz üstünde **3.19:1** (WCAG AA için 4.5 gerekir). → metinde `amber-700 #B45309` (**5.02:1**), `amber-500` yalnız dolgu. Tüm çiftler hesaplandı, `docs/TASARIM_SISTEMI.md`'de.
+- Form kenarlığı 3:1 (`#64748B`), durum **yalnız renkle verilmez** (ikon+etiket), odak halkası, `prefers-reduced-motion`.
+- Orijinalde **marka yoktu** → DROTAR adı, logo (`public/brand/drotar-logo.svg`), koyu orman yeşili sol menü + amber aktif çubuk, giriş ekranı düzeni.
+- **Somut görsel hedef:** `docs/drotar-stil-onizleme.html` (açık/koyu, 390–1280 px'te taşmasız doğrulandı). Ajan "güzel yap" yerine buna bakarak çalışır.
+- Türkçe: Inter `latin-ext`, `tr-TR` para/tarih biçimi, PDF'te Türkçe TTF, CSS `uppercase` yok (i/İ).
+- Mobil alt menü: 8 öğe sığmaz → 4 sekme + "Daha".
+
+## 🪙 Token verimliliği
+| | v1 | v2 |
+|---|---|---|
+| Her mesajda yüklenen kural | ~8,3 KB (4 dosya) | **~6,0 KB** (3 dosya, −%28) |
+| UI + performans kuralları | hep yüklü | `model_decision` — yalnız konu gelince |
+| Her faz dosyasında tekrar eden "hazır prompt" | 9× | **1× (master)** |
+| Büyük fazlar (4, 6, 8) | tek sohbet | **A/B/C oturumlara bölünmüş** |
+| Ajan yanıtı | serbest | ≤ 10 satır, dosya yapıştırma yok, plan ≤ 10 satır |
+| Tasarım dokümanı | her yerde | yalnız UI fazlarında `@` ile |
+Antigravity belgelerine göre kural klasörü artık **`.agents/rules`** (eski `.agent/rules` desteği sürüyor), kural dosyası başına limit 12.000 karakter — hepsi bunun çok altında.
+
+## ⚠️ Senin teyit etmen gerekenler (ben doğrulayamadım)
+1. **KDV oranı / e-fatura-e-arşiv zorunluluğu / yasal saklama süresi** → mali müşavir.
+2. **SMS hatırlatmasının İYS kapsamı** ve gönderici başlığı → SMS sağlayıcısı/hukuk.
+3. **Dron/pilot belgesi ve ilaçlama izinleri** (SHGM, Tarım ve Orman Bakanlığı) → resmi kaynak.
+4. **Rüzgâr eşikleri (12/18 km/s)** örnek değerdir → ilaç etiketi ve mevzuata göre ayarla.
+5. Kural dosyalarındaki `trigger: always_on` anahtarı: belgede `model_decision`/`manual`/glob gösteriliyor, `always_on` adını ben varsaydım → Antigravity **Customizations › Rules** ekranında üç kuralın "Always On" göründüğünü kontrol et.
+6. Open-Meteo ücretli plan fiyatı/uygunluğu.
+````
+
+---
+
+## 📄 `docs/drotar-stil-onizleme.html`
+
+````html
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DROTAR — Stil Önizleme</title>
+<style>
+:root{--bg:#F8FAFC;--surface:#fff;--surface-2:#F1F5F9;--border:#E2E8F0;--control-border:#64748B;--text:#0F172A;--muted:#475569;--primary:#15803D;--primary-hover:#166534;--on-primary:#fff;--primary-soft:#ECFDF5;--primary-ink:#166534;--accent:#B45309;--accent-fill:#F59E0B;--accent-soft:#FFFBEB;--accent-ink:#92400E;--danger:#B91C1C;--danger-soft:#FEF2F2;--danger-ink:#991B1B;--info:#1D4ED8;--info-soft:#EFF6FF;--info-ink:#1E40AF;--ring:#16A34A;--sb:#052E16;--sb-text:#D1FAE5;--sb-muted:#86EFAC;--radius:16px;--shadow:0 1px 2px rgb(15 23 42/.06),0 4px 16px rgb(15 23 42/.06)}
+:root[data-theme=dark]{--bg:#020617;--surface:#0F172A;--surface-2:#1E293B;--border:#1E293B;--control-border:#94A3B8;--text:#F1F5F9;--muted:#94A3B8;--primary:#34D399;--primary-hover:#6EE7B7;--on-primary:#022C22;--primary-soft:#052E1A;--primary-ink:#6EE7B7;--accent:#FBBF24;--accent-soft:#2A1B05;--accent-ink:#FCD34D;--danger:#F87171;--danger-soft:#2A0A0A;--danger-ink:#FCA5A5;--info:#60A5FA;--info-soft:#0B1B3A;--info-ink:#93C5FD;--ring:#34D399;--sb:#031A0D}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#020617;--surface:#0F172A;--surface-2:#1E293B;--border:#1E293B;--control-border:#94A3B8;--text:#F1F5F9;--muted:#94A3B8;--primary:#34D399;--primary-hover:#6EE7B7;--on-primary:#022C22;--primary-soft:#052E1A;--primary-ink:#6EE7B7;--accent:#FBBF24;--accent-soft:#2A1B05;--accent-ink:#FCD34D;--danger:#F87171;--danger-soft:#2A0A0A;--danger-ink:#FCA5A5;--info:#60A5FA;--info-soft:#0B1B3A;--info-ink:#93C5FD;--ring:#34D399;--sb:#031A0D}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:16px/24px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-variant-numeric:tabular-nums}
+h1,h2,h3{margin:0;line-height:1.25}.wrap{max-width:1180px;margin:0 auto;padding:24px 16px 64px}
+.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:24px;flex-wrap:wrap;gap:12px}
+.brand{display:flex;align-items:center;gap:12px;font-weight:800;letter-spacing:.08em;font-size:20px}
+.logo{width:40px;height:40px}
+button{font:inherit;cursor:pointer;min-height:44px;border-radius:12px;padding:0 18px;border:1px solid transparent}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(--ring);outline-offset:2px}
+.btn-p{background:var(--primary);color:var(--on-primary);font-weight:600}.btn-p:hover{background:var(--primary-hover)}
+.btn-o{background:var(--surface);color:var(--text);border-color:var(--control-border)}
+.sec{margin:36px 0 12px;font-size:13px;font-weight:700;letter-spacing:.06em;color:var(--muted)}
+.sw{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.sw div{border-radius:12px;padding:12px;font-size:13px;line-height:18px;border:1px solid var(--border)}
+.shell{display:grid;grid-template-columns:264px 1fr;border-radius:20px;overflow:hidden;box-shadow:var(--shadow);border:1px solid var(--border);background:var(--bg)}
+aside{background:var(--sb);color:var(--sb-text);padding:16px 12px;display:flex;flex-direction:column;gap:4px}
+aside .brand{padding:8px 8px 20px;color:#fff}
+.nav{display:flex;align-items:center;gap:12px;min-height:44px;padding:0 12px;border-radius:12px;color:var(--sb-text);text-decoration:none;position:relative}
+.nav:hover{background:rgb(255 255 255/.06)}
+.nav.on{background:rgb(255 255 255/.10);color:#fff;font-weight:600}
+.nav.on::before{content:"";position:absolute;left:-12px;top:8px;bottom:8px;width:4px;border-radius:0 4px 4px 0;background:#FBBF24}
+.user{margin-top:auto;padding:12px;border-radius:12px;background:rgb(255 255 255/.06);font-size:14px;line-height:20px}.user small{color:var(--sb-muted)}
+main{padding:24px;min-width:0}
+.bar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:20px}
+.bar h2{font-size:22px}.bar p{margin:0;color:var(--muted);font-size:14px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:16px}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow);padding:20px}
+a.card{color:inherit;text-decoration:none;display:block}a.card:hover{border-color:var(--primary)}
+.ic{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;margin-bottom:12px}
+.ic svg,.badge svg,.nav svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.g{background:var(--primary-soft);color:var(--primary-ink)}.a{background:var(--accent-soft);color:var(--accent-ink)}.r{background:var(--danger-soft);color:var(--danger-ink)}.b{background:var(--info-soft);color:var(--info-ink)}
+.lbl{font-size:14px;color:var(--muted)}.num{font-size:clamp(20px,1.7vw,28px);line-height:1.3;font-weight:700;white-space:nowrap}.sub{font-size:13px;color:var(--muted)}
+.badge{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;font-size:13px;font-weight:600;line-height:20px}.badge svg{width:16px;height:16px}
+.two{display:grid;grid-template-columns:2fr 1fr;gap:16px;margin-top:16px}
+.bars{display:flex;align-items:flex-end;gap:10px;height:150px;margin-top:12px}.bars i{flex:1;border-radius:8px 8px 0 0;background:var(--primary);display:block}.bars i.e{background:var(--accent-fill)}
+table{width:100%;border-collapse:collapse;font-size:14px;line-height:20px}th{text-align:left;color:var(--muted);font-weight:600;padding:10px 12px;border-bottom:1px solid var(--border)}
+td{padding:14px 12px;border-bottom:1px solid var(--border)}tr:hover td{background:var(--surface-2)}td.n,th.n{text-align:right}
+.scroll{overflow-x:auto}
+.empty{text-align:center;padding:28px 12px}.empty .ic{margin:0 auto 12px;width:56px;height:56px}
+.login{display:grid;grid-template-columns:1fr 1fr;border-radius:20px;overflow:hidden;box-shadow:var(--shadow);border:1px solid var(--border);min-height:420px}
+.hero{background:var(--sb) repeating-linear-gradient(100deg,transparent 0 22px,rgb(255 255 255/.05) 22px 24px);color:#fff;padding:36px;display:flex;flex-direction:column;justify-content:space-between}
+.hero h3{font-size:26px;line-height:34px;max-width:320px;margin-top:28px}.hero ul{margin:0;padding:0;list-style:none;color:var(--sb-text);display:grid;gap:8px}
+.form{background:var(--surface);padding:36px;display:flex;flex-direction:column;justify-content:center;gap:14px}
+label{font-size:14px;font-weight:600;display:grid;gap:6px}
+input{font:inherit;min-height:44px;border-radius:12px;border:1px solid var(--control-border);background:var(--surface);color:var(--text);padding:0 14px}
+.err{background:var(--danger-soft);color:var(--danger-ink);border:1px solid var(--danger);border-radius:12px;padding:10px 14px;font-size:14px;display:flex;gap:8px;align-items:center}
+.toast{display:inline-flex;gap:10px;align-items:center;background:var(--surface);border:1px solid var(--border);box-shadow:var(--shadow);border-radius:14px;padding:12px 16px}
+@media (max-width:900px){.shell,.login,.two{grid-template-columns:1fr}aside{flex-direction:row;overflow-x:auto;align-items:center}aside .brand,.user{display:none}.nav.on::before{display:none}.hero{display:none}}
+@media (prefers-reduced-motion:no-preference){.card,.nav,button{transition:background .15s,border-color .15s}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="home" viewBox="0 0 24 24"><path d="M3 11l9-8 9 8M5 10v10h14V10"/></symbol>
+<symbol id="cal" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 10h18"/></symbol>
+<symbol id="users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2 20c0-4 3-6 7-6s7 2 7 6M17 5a3.5 3.5 0 0 1 0 6M22 20c0-3-2-5-4-5.5"/></symbol>
+<symbol id="drone" viewBox="0 0 24 24"><circle cx="5" cy="5" r="2.5"/><circle cx="19" cy="5" r="2.5"/><circle cx="5" cy="19" r="2.5"/><circle cx="19" cy="19" r="2.5"/><rect x="9" y="9" width="6" height="6" rx="2"/><path d="M7 7l2 2M17 7l-2 2M7 17l2-2M17 17l-2-2"/></symbol>
+<symbol id="wallet" viewBox="0 0 24 24"><path d="M3 7h16a2 2 0 0 1 2 2v10H5a2 2 0 0 1-2-2V7zM3 7l12-3v3M16 14h2"/></symbol>
+<symbol id="bell" viewBox="0 0 24 24"><path d="M6 17V11a6 6 0 0 1 12 0v6l2 2H4zM10 21h4"/></symbol>
+<symbol id="box" viewBox="0 0 24 24"><path d="M21 8l-9-5-9 5v8l9 5 9-5zM3 8l9 5 9-5M12 13v8"/></symbol>
+<symbol id="cog" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/></symbol>
+<symbol id="ok" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/></symbol>
+<symbol id="clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+<symbol id="warn" viewBox="0 0 24 24"><path d="M12 3l10 18H2zM12 10v5M12 18h.01"/></symbol>
+<symbol id="wind" viewBox="0 0 24 24"><path d="M3 8h11a3 3 0 1 0-3-3M3 12h16a3 3 0 1 1-3 3M3 16h8"/></symbol>
+<symbol id="up" viewBox="0 0 24 24"><path d="M7 17L17 7M9 7h8v8"/></symbol>
+<symbol id="eye" viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+</defs></svg>
+
+<div class="wrap">
+  <div class="top">
+    <div class="brand"><svg class="logo" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#15803D"/><g stroke="#ECFDF5" stroke-width="3.2" stroke-linecap="round"><path d="M20 20l8 8M44 20l-8 8M20 44l8-8M44 44l-8-8"/></g><g fill="#ECFDF5"><circle cx="17" cy="17" r="5.5"/><circle cx="47" cy="17" r="5.5"/><circle cx="17" cy="47" r="5.5"/><circle cx="47" cy="47" r="5.5"/></g><rect x="25" y="25" width="14" height="14" rx="5" fill="#FBBF24"/><path d="M32 45c-2.2 2.6-3.4 4.4-3.4 5.8a3.4 3.4 0 0 0 6.8 0c0-1.4-1.2-3.2-3.4-5.8z" fill="#FBBF24"/></svg>DROTAR <span class="sub" style="letter-spacing:0;font-weight:500">— stil önizleme</span></div>
+    <button class="btn-o" id="t" type="button">Açık / Koyu tema</button>
+  </div>
+
+  <div class="sec">1 · RENK TOKEN'LARI</div>
+  <div class="sw">
+    <div style="background:var(--primary);color:var(--on-primary)">primary<br>#15803D · 5.0:1</div>
+    <div style="background:var(--sb);color:var(--sb-text)">sidebar<br>#052E16 · 13:1</div>
+    <div style="background:var(--accent-fill);color:#0F172A">accent-fill<br>yalnız dolgu · 8.3:1</div>
+    <div style="background:var(--accent-soft);color:var(--accent-ink)">accent metin = 700<br>#B45309 · 5.0:1</div>
+    <div style="background:var(--danger-soft);color:var(--danger-ink)">danger<br>#B91C1C · 6.5:1</div>
+    <div style="background:var(--info-soft);color:var(--info-ink)">info<br>#1D4ED8 · 6.7:1</div>
+  </div>
+
+  <div class="sec">2 · UYGULAMA KABUĞU (SOL MENÜ + GENEL BAKIŞ)</div>
+  <div class="shell">
+    <aside>
+      <div class="brand">DROTAR</div>
+      <a class="nav on" href="#"><svg><use href="#home"/></svg>Genel Bakış</a>
+      <a class="nav" href="#"><svg><use href="#cal"/></svg>Randevular</a>
+      <a class="nav" href="#"><svg><use href="#users"/></svg>Müşteriler & Tarlalar</a>
+      <a class="nav" href="#"><svg><use href="#drone"/></svg>İlaçlama Operasyonları</a>
+      <a class="nav" href="#"><svg><use href="#wallet"/></svg>Gelir & Gider</a>
+      <a class="nav" href="#"><svg><use href="#bell"/></svg>Ödeme Takibi</a>
+      <a class="nav" href="#"><svg><use href="#box"/></svg>Filo & Stok</a>
+      <a class="nav" href="#"><svg><use href="#cog"/></svg>Ayarlar</a>
+      <div class="user"><b>Ahmet Yılmaz</b><br><small>İşletme Sahibi</small></div>
+    </aside>
+    <main>
+      <div class="bar"><div><h2>Genel Bakış</h2><p>Aralık 2026</p></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn-p" type="button">+ Operasyon</button><button class="btn-o" type="button">+ Gelir / Gider</button><button class="btn-o" type="button">+ Randevu</button></div></div>
+      <div class="kpis">
+        <a class="card" href="#"><div class="ic g"><svg><use href="#up"/></svg></div><div class="lbl">Bu Ay Gelir</div><div class="num">84.250,00 ₺</div><div class="sub">↑ %12 geçen aya göre</div></a>
+        <a class="card" href="#"><div class="ic r"><svg><use href="#wallet"/></svg></div><div class="lbl">Bu Ay Gider</div><div class="num">31.480,00 ₺</div><div class="sub">↓ %4 geçen aya göre</div></a>
+        <a class="card" href="#"><div class="ic b"><svg><use href="#ok"/></svg></div><div class="lbl">Net Kâr</div><div class="num">52.770,00 ₺</div><div class="sub">Marj %62,6</div></a>
+        <a class="card" href="#"><div class="ic a"><svg><use href="#clock"/></svg></div><div class="lbl">Bekleyen Ödeme</div><div class="num">38.900,00 ₺</div><div class="sub">7 müşteri · 3 gecikmiş</div></a>
+      </div>
+      <div class="two">
+        <div class="card"><b>Aylık Gelir – Gider</b><div class="bars" role="img" aria-label="Aylık gelir gider grafiği"><i style="height:45%"></i><i class="e" style="height:30%"></i><i style="height:62%"></i><i class="e" style="height:35%"></i><i style="height:80%"></i><i class="e" style="height:38%"></i><i style="height:100%"></i><i class="e" style="height:42%"></i></div></div>
+        <div class="card"><b>Uçuş Uygunluğu</b><div style="margin:12px 0"><span class="badge g"><svg><use href="#wind"/></svg>İlaçlamaya Uygun</span></div><div class="num">9 km/s</div><div class="sub">Rüzgar · 14°C · Yağış yok</div></div>
+      </div>
+      <div class="card scroll" style="margin-top:16px;padding:8px 8px 0">
+        <table><thead><tr><th>Müşteri</th><th>Operasyon</th><th class="n">Kalan</th><th>Vade</th><th>Durum</th></tr></thead><tbody>
+          <tr><td>Mehmet Kaya</td><td>12.12.2026 · 120 dönüm</td><td class="n">14.400,00 ₺</td><td>15.12.2026</td><td><span class="badge a"><svg><use href="#clock"/></svg>8 gün kaldı</span></td></tr>
+          <tr><td>Ayşe Demir</td><td>02.12.2026 · 80 dönüm</td><td class="n">9.600,00 ₺</td><td>05.12.2026</td><td><span class="badge r"><svg><use href="#warn"/></svg>2 gün gecikti</span></td></tr>
+          <tr><td>Hasan Çelik</td><td>28.11.2026 · 60 dönüm</td><td class="n">0,00 ₺</td><td>—</td><td><span class="badge g"><svg><use href="#ok"/></svg>Ödendi</span></td></tr>
+          <tr><td>Fatma Şahin</td><td>Randevu · 20.12.2026</td><td class="n">—</td><td>—</td><td><span class="badge b"><svg><use href="#cal"/></svg>Onay bekliyor</span></td></tr>
+        </tbody></table>
+      </div>
+      <div class="card empty" style="margin-top:16px"><div class="ic g"><svg><use href="#users"/></svg></div><b>Henüz müşteri yok</b><p class="sub" style="margin:4px 0 14px">İlk müşterini ekleyerek başla.</p><button class="btn-p" type="button">İlk Müşteriyi Ekle</button></div>
+      <p><span class="toast"><span class="badge g" style="padding:4px"><svg><use href="#ok"/></svg></span>Excel dosyan indirildi.</span></p>
+    </main>
+  </div>
+
+  <div class="sec">3 · GİRİŞ EKRANI</div>
+  <div class="login">
+    <div class="hero"><div class="brand"><svg class="logo" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#15803D"/><rect x="25" y="25" width="14" height="14" rx="5" fill="#FBBF24"/><g fill="#ECFDF5"><circle cx="17" cy="17" r="5.5"/><circle cx="47" cy="17" r="5.5"/><circle cx="17" cy="47" r="5.5"/><circle cx="47" cy="47" r="5.5"/></g></svg>DROTAR</div>
+      <div><h3>Tarlanızın ilaçlaması, hesabınız tek yerde.</h3></div>
+      <ul><li>✓ Randevu ve operasyon takibi</li><li>✓ Gelir-gider ve Excel raporu</li><li>✓ Otomatik ödeme hatırlatma</li></ul></div>
+    <form class="form" onsubmit="return false" novalidate>
+      <h3>Hoş geldiniz</h3><p class="sub" style="margin:-8px 0 0">Hesabınıza giriş yapın.</p>
+      <div class="err" role="alert"><svg width="20" height="20" style="fill:none;stroke:currentColor;stroke-width:2"><use href="#warn"/></svg>E-posta adresi veya şifre hatalı.</div>
+      <label>E-posta<input type="email" autocomplete="username" placeholder="ornek@drotar.com"></label>
+      <label>Şifre<input type="password" autocomplete="current-password" placeholder="••••••••••"></label>
+      <button class="btn-p" type="submit" style="min-height:48px">Giriş Yap</button>
+      <a href="#" style="color:var(--primary);font-size:14px">Şifremi unuttum</a>
+    </form>
+  </div>
+</div>
+<script>
+document.getElementById('t').addEventListener('click',function(){var r=document.documentElement,d=(r.dataset.theme||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light'))==='dark';r.dataset.theme=d?'light':'dark'});
+</script>
+</body>
+</html>
+````
+
+---
+
+## 📄 `public/brand/drotar-logo.svg`
+
+````xml
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="DROTAR">
+  <rect width="64" height="64" rx="16" fill="#15803D"/>
+  <g stroke="#ECFDF5" stroke-width="3.2" stroke-linecap="round">
+    <path d="M20 20l8 8M44 20l-8 8M20 44l8-8M44 44l-8-8"/>
+  </g>
+  <g fill="#ECFDF5">
+    <circle cx="17" cy="17" r="5.5"/><circle cx="47" cy="17" r="5.5"/>
+    <circle cx="17" cy="47" r="5.5"/><circle cx="47" cy="47" r="5.5"/>
+  </g>
+  <rect x="25" y="25" width="14" height="14" rx="5" fill="#FBBF24"/>
+  <path d="M32 45c-2.2 2.6-3.4 4.4-3.4 5.8a3.4 3.4 0 0 0 6.8 0c0-1.4-1.2-3.2-3.4-5.8z" fill="#FBBF24"/>
+</svg>
+````
