@@ -1,0 +1,47 @@
+# DROTAR Veri Modeli (tek doğru kaynak)
+Fazlar arası tutarsızlığı önler. Yeni tablo/alan eklerken **önce burayı güncelle**. Ortak kural: `id` cuid, `createdAt/updatedAt`; para `Decimal(12,2)`; finans/müşteri tablolarında `deletedAt`; gün alanları `@db.Date`.
+
+## İlişki özeti
+```
+User 1─1 Customer?            Customer 1─N Field            Customer 1─N Appointment
+Customer 1─N SprayingOperation   Field 1─N SprayingOperation   Appointment 0..1─1 SprayingOperation
+SprayingOperation 1─1 Receivable   Receivable N─M Transaction (Allocation)
+SprayingOperation 1─N SprayLog / FileAsset(foto)   Field 1─N FollowUp   Quote 0..1─1 SprayingOperation
+Drone/Battery ─ MaintenanceLog   ChemicalStock 1─N StockMovement   DayPlan 1─N DayPlanStop
+```
+
+## Tablolar (faz)
+| Faz | Tablo | Anahtar alanlar |
+|---|---|---|
+| 1 | `AuditLog` | userId?, action, entity, entityId, oldData, newData, ip |
+| 1 | `RateLimit` | key unique, count, resetAt |
+| 1 | `BusinessProfile` (tek satır) | unvan, telefon, adres, IBAN, logoFileId?, smsSignature, kapasite (günlük ekip/dron), kapalı günler |
+| 1 | `FileAsset` | ownerType, ownerId, storageKey, mime, size, uploadedById |
+| 2 | `User` (+kütüphane tabloları) | email unique, role, mustChangePassword, isActive, twoFactorEnabled |
+| 4 | `Customer` | userId? unique, fullName, phone, email?, region, tags[], notes, reminderOptOut, consentAt, deletedAt |
+| 4 | `Field` | customerId, name, areaDecare, cropType, lat?, lng?, sensitiveNeighborNote?, deletedAt |
+| 4 | `Appointment` | customerId, fieldId, date, timeSlot, estimatedDecare, status, source, cancelReason? |
+| 4 | `BlockedDate` | date, reason (tatil/bakım/kapalı gün) |
+| 5 | `PricingSettings` (tek satır) | hourlyRate, decareRate, vatRate, vatMode |
+| 5 | `CustomerPriceOverride` | customerId, hourlyRate?, decareRate?, validFrom, validTo? |
+| 5 | `Quote` | customerId?/leadName, lines Json, subtotal…total, validUntil, status |
+| 5 | `SprayingOperation` | customerId, fieldId, appointmentId?, operatorId, date, durationHours, travelHours?, sprayedDecare, pricingModel, **fiyat snapshot**, extraFee(+açıklama), discount, subtotal/vat/total, dueType, paymentDueDate?, chemicalSuppliedBy, status |
+| 6 | `Receivable` | operationId unique, customerId, totalAmount, dueType `FIXED/AT_HARVEST/ON_DELIVERY`, dueDate?, deletedAt |
+| 6 | `Transaction` | type INCOME/EXPENSE, category, amount>0, date, method, customerId?, description, receiptFileId?, checkNo?, checkDueDate?, checkStatus?, reversesId?, deletedAt |
+| 6 | `Allocation` | transactionId, receivableId, amount>0 |
+| 6 | `RecurringExpense` | category, amount, dayOfMonth, startsOn, endsOn?, lastRunOn |
+| 6 | `PeriodLock` | month (yyyy-MM), lockedById, lockedAt |
+| 7 | `MessageTemplate` | key, channel, body, active |
+| 7 | `ReminderSettings` (tek satır) | gün kuralları, sessiz saat, kanallar |
+| 7 | `NotificationLog` | customerId, channel, template, status, providerRef?, attempts, **dedupeKey unique** |
+| 7 | `InAppNotification` | userId?, type, title, href, readAt? |
+| 8 | `Drone` · `Battery` · `MaintenanceLog` | seri no unique, uçuş saati, bakım eşiği |
+| 8 | `ChemicalStock` · `StockMovement` | stok = hareketlerden; IN/OUT/ADJUST |
+| 8 | `WeatherCache` | gridKey, fetchedAt, payload |
+| 9 | `SprayLog` | operationId, productName, registrationNo?, dosePerDecare, waterPerDecare, targetPest?, windKmh?, tempC?, preHarvestDays? |
+| 9 | `FollowUp` | fieldId, dueDate, reason, status `OPEN/DONE/DISMISSED` |
+| 9 | `DayPlan` · `DayPlanStop` | date, operatorId, sıralı randevu/operasyon |
+| 9 | `CustomerFeedback` | operationId unique, rating 1–5, comment? |
+
+## Türetilen (SAKLANMAYAN) değerler
+Alacak kalanı, OVERDUE, müşteri bakiyesi/avans, mevcut stok (hareketlerden), kâr/marj, yaşlandırma dilimleri.
