@@ -11,6 +11,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Clock,
+  CloudRainWind,
   Download,
   PlaneTakeoff,
   Plus,
@@ -27,6 +28,7 @@ import {
   AppointmentFormDialog,
   type SelectCustomerOption,
 } from "@/components/appointments/appointment-form-dialog";
+import { WeatherPostponeDialog } from "@/components/weather/weather-postpone-dialog";
 import { EmptyState } from "@/components/shared/empty-state";
 import { PageHeader } from "@/components/shared/page-header";
 import { SegmentedControl } from "@/components/shared/segmented-control";
@@ -102,6 +104,12 @@ export function AppointmentsPageClient({
   const [createOpen, setCreateOpen] = useState(openNewOnLoad);
   const [blockedOpen, setBlockedOpen] = useState(false);
   const [rescheduleTarget, setRescheduleTarget] = useState<AppointmentDTO | null>(null);
+  const [weatherPostponeTarget, setWeatherPostponeTarget] =
+    useState<AppointmentDTO | null>(() => {
+      const postponeId = searchParams.get("postpone");
+      if (!postponeId) return null;
+      return listData.items.find((a) => a.id === postponeId) ?? null;
+    });
   const [cancelTarget, setCancelTarget] = useState<AppointmentDTO | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [, startTransition] = useTransition();
@@ -329,6 +337,18 @@ export function AppointmentsPageClient({
 
                     {item.status === "PENDING" || item.status === "APPROVED" ? (
                       <>
+                        {userRole === "ADMIN" ? (
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            disabled={isBusy}
+                            onClick={() => setWeatherPostponeTarget(item)}
+                          >
+                            <CloudRainWind className="size-4 text-[var(--danger)]" aria-hidden="true" />
+                            <span>Hava Ertele</span>
+                          </Button>
+                        ) : null}
                         <Button
                           type="button"
                           variant="outline"
@@ -398,6 +418,12 @@ export function AppointmentsPageClient({
       <RescheduleAppointmentDialog
         appointment={rescheduleTarget}
         onClose={() => setRescheduleTarget(null)}
+        onDone={() => router.refresh()}
+      />
+
+      <WeatherPostponeDialog
+        appointment={weatherPostponeTarget}
+        onOpenChange={(open) => !open && setWeatherPostponeTarget(null)}
         onDone={() => router.refresh()}
       />
 

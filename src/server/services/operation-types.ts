@@ -51,6 +51,8 @@ export interface OperationDTO {
   quoteId: string | null;
   operatorId: string;
   operatorName: string;
+  droneId: string | null;
+  droneName: string | null;
   operationDate: string;
   durationHours: string;
   travelHours: string | null;
@@ -59,6 +61,8 @@ export interface OperationDTO {
   dueType: PaymentDueTypeValue;
   paymentDueDate: string | null;
   chemicalSuppliedBy: ChemicalSupplierValue;
+  weatherWindKmh: string | null;
+  weatherTempC: string | null;
   status: OperationStatusValue;
   notes: string;
   cancelReason: string | null;
@@ -79,14 +83,26 @@ export const OPERATION_INCLUDE = {
     },
   },
   operator: { select: { id: true, name: true } },
+  drone: { select: { id: true, name: true } },
 } as const;
 
 export type OperationWithRelations = Prisma.SprayingOperationGetPayload<{
   include: typeof OPERATION_INCLUDE;
 }>;
 
+export type SerializableOperationRow = Omit<
+  OperationWithRelations,
+  "drone" | "droneId" | "droneHoursApplied" | "weatherWindKmh" | "weatherTempC"
+> & {
+  drone?: { id: string; name: string } | null;
+  droneId?: string | null;
+  droneHoursApplied?: boolean;
+  weatherWindKmh?: Prisma.Decimal | null;
+  weatherTempC?: Prisma.Decimal | null;
+};
+
 export function serializeOperation(
-  row: OperationWithRelations,
+  row: SerializableOperationRow,
   includePricing: boolean,
 ): OperationDTO {
   return {
@@ -101,6 +117,8 @@ export function serializeOperation(
     quoteId: row.quoteId,
     operatorId: row.operatorId,
     operatorName: row.operator.name,
+    droneId: row.droneId ?? null,
+    droneName: row.drone?.name ?? null,
     operationDate: toDateOnlyString(row.operationDate),
     durationHours: row.durationHours.toFixed(2),
     travelHours: row.travelHours ? row.travelHours.toFixed(2) : null,
@@ -111,6 +129,8 @@ export function serializeOperation(
       ? toDateOnlyString(row.paymentDueDate)
       : null,
     chemicalSuppliedBy: row.chemicalSuppliedBy,
+    weatherWindKmh: row.weatherWindKmh ? row.weatherWindKmh.toFixed(2) : null,
+    weatherTempC: row.weatherTempC ? row.weatherTempC.toFixed(2) : null,
     status: row.status,
     notes: row.notes ?? "",
     cancelReason: row.cancelReason,

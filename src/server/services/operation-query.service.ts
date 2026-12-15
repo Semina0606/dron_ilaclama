@@ -2,6 +2,7 @@ import { Prisma } from "@/generated/prisma/client";
 import { db } from "@/lib/db";
 import { parseDateOnly, toDateOnlyString } from "@/lib/date";
 import type { SessionUser } from "@/server/dal/guards";
+import { listActiveDroneOptions } from "@/server/services/fleet.service";
 import {
   assertOperationActorAccess,
   OPERATION_PHOTO_OWNER_TYPE,
@@ -10,6 +11,8 @@ import {
   type OperationPhotoDTO,
   type OperationStatusValue,
 } from "@/server/services/operation.service";
+import { OPERATION_INCLUDE } from "@/server/services/operation-types";
+import { listActiveChemicalStockOptions } from "@/server/services/stock.service";
 import {
   getOrCreatePricingSettings,
   type CustomerPriceOverrideDTO,
@@ -85,18 +88,7 @@ export async function listOperations(
       orderBy: [{ operationDate: "desc" }, { createdAt: "desc" }],
       skip: (page - 1) * pageSize,
       take: pageSize,
-      include: {
-        customer: { select: { id: true, fullName: true } },
-        field: {
-          select: {
-            id: true,
-            name: true,
-            cropType: true,
-            sensitiveNeighborNote: true,
-          },
-        },
-        operator: { select: { id: true, name: true } },
-      },
+      include: OPERATION_INCLUDE,
     }),
   ]);
 
@@ -187,6 +179,13 @@ export interface ApprovedAppointmentOption {
 export interface OperationFormOptions {
   customers: OperationCustomerOption[];
   operators: OperationOperatorOption[];
+  drones: Array<{ id: string; name: string; model: string; serialNo: string }>;
+  chemicalStocks: Array<{
+    id: string;
+    name: string;
+    unitLabel: string;
+    currentQuantity: string;
+  }>;
   approvedAppointments: ApprovedAppointmentOption[];
   pricingSettings: PricingSettingsDTO | null;
 }
@@ -196,7 +195,7 @@ export async function getOperationFormOptions(
 ): Promise<OperationFormOptions> {
   const isAdmin = actor.role === "ADMIN";
 
-  const [customers, operators, appointments, pricingSettings] =
+  const [customers, operators, appointments, pricingSettings, drones, chemicalStocks] =
     await Promise.all([
       db.customer.findMany({
         where: { deletedAt: null },
@@ -256,6 +255,10 @@ export async function getOperationFormOptions(
           })
         : Promise.resolve([]),
       isAdmin ? getOrCreatePricingSettings() : Promise.resolve(null),
+      isAdmin ? listActiveDroneOptions().catch(() => []) : Promise.resolve([]),
+      isAdmin
+        ? listActiveChemicalStockOptions().catch(() => [])
+        : Promise.resolve([]),
     ]);
 
   return {
@@ -305,6 +308,8 @@ export async function getOperationFormOptions(
         },
       ];
     }),
+    drones,
+    chemicalStocks,
     pricingSettings,
   };
 }
@@ -317,18 +322,7 @@ export async function listCustomerOperationsSummary(
     where: { customerId, deletedAt: null },
     orderBy: [{ operationDate: "desc" }, { createdAt: "desc" }],
     take: 25,
-    include: {
-      customer: { select: { id: true, fullName: true } },
-      field: {
-        select: {
-          id: true,
-          name: true,
-          cropType: true,
-          sensitiveNeighborNote: true,
-        },
-      },
-      operator: { select: { id: true, name: true } },
-    },
+    include: OPERATION_INCLUDE,
   });
 
   return rows.map((row) => serializeOperation(row, includePricing));

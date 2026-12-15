@@ -1,7 +1,13 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { FileSpreadsheet, HandCoins, Loader2, Sparkles } from "lucide-react";
+import {
+  FileSpreadsheet,
+  FileText,
+  HandCoins,
+  Loader2,
+  Sparkles,
+} from "lucide-react";
 import { toast } from "sonner";
 import { PaymentCollectionDialog } from "@/components/finance/payment-collection-dialog";
 import { Button } from "@/components/ui/button";
@@ -133,6 +139,15 @@ export function CustomerStatementSection({
       ) : null}
 
       <div className="flex flex-wrap items-center justify-end gap-2">
+        <a
+          href={`/api/pdf/customers/${statement.customerId}/statement`}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex min-h-10 items-center gap-2 rounded-[var(--radius-input)] border border-[var(--border)] bg-[var(--surface)] px-3.5 text-sm font-semibold text-[var(--text)] transition-colors hover:bg-[var(--surface-2)]"
+        >
+          <FileText className="size-4" aria-hidden="true" />
+          <span>PDF Ekstre</span>
+        </a>
         <Button
           type="button"
           variant="outline"

@@ -52,6 +52,7 @@ const createOperationHandler = safeAction({
     revalidatePath("/dashboard");
     revalidatePath("/dashboard/operations");
     revalidatePath("/dashboard/appointments");
+    revalidatePath("/dashboard/inventory");
     revalidatePath(`/dashboard/customers/${created.customerId}`);
 
     return { id: created.id };
@@ -190,6 +191,7 @@ const completeOperationHandler = safeAction({
     revalidatePath("/dashboard");
     revalidatePath("/dashboard/operations");
     revalidatePath("/dashboard/appointments");
+    revalidatePath("/dashboard/inventory");
     revalidatePath("/dashboard/finance");
     revalidatePath("/dashboard/payments");
     revalidatePath(`/dashboard/customers/${result.customerId}`);
@@ -221,6 +223,7 @@ const cancelOperationHandler = safeAction({
     revalidateTag(DASHBOARD_CACHE_TAG, "max");
     revalidatePath("/dashboard");
     revalidatePath("/dashboard/operations");
+    revalidatePath("/dashboard/inventory");
     revalidatePath("/dashboard/finance");
     revalidatePath("/dashboard/payments");
     revalidatePath(`/dashboard/customers/${result.customerId}`);

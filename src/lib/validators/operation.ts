@@ -41,6 +41,56 @@ const optionalTextSchema = (maxLen: number, label: string) =>
       `${label} en fazla ${maxLen} karakter olabilir.`,
     );
 
+const optionalDroneIdSchema = z
+  .string()
+  .nullish()
+  .transform((val) => (val && val.trim() ? val.trim() : null));
+
+const optionalWeatherDecimalSchema = (label: string, min: number, max: number) =>
+  z.preprocess(
+    (val) => {
+      if (val === "" || val === null || val === undefined) return null;
+      if (typeof val === "number") return String(val);
+      if (typeof val === "string") return val.trim().replace(",", ".");
+      return val;
+    },
+    z
+      .string()
+      .refine((v) => {
+        try {
+          const d = new Decimal(v);
+          return d.isFinite() && d.greaterThanOrEqualTo(min) && d.lessThanOrEqualTo(max);
+        } catch {
+          return false;
+        }
+      }, `${label} geçerli bir değer olmalıdır.`)
+      .transform((v) => new Decimal(v).toFixed(2, Decimal.ROUND_HALF_UP))
+      .nullable(),
+  );
+
+const chemicalUsageItemSchema = z.object({
+  chemicalStockId: z.string().trim().min(1, "İlaç seçimi zorunludur."),
+  quantity: z
+    .preprocess(
+      (val) =>
+        typeof val === "number"
+          ? String(val)
+          : typeof val === "string"
+            ? val.trim().replace(",", ".")
+            : "",
+      z.string().min(1, "İlaç miktarı zorunludur."),
+    )
+    .refine((v) => {
+      try {
+        const d = new Decimal(v);
+        return d.isFinite() && d.greaterThan(0) && d.lessThanOrEqualTo(100000);
+      } catch {
+        return false;
+      }
+    }, "İlaç miktarı sıfırdan büyük geçerli bir sayı olmalıdır.")
+    .transform((v) => new Decimal(v).toFixed(3, Decimal.ROUND_HALF_UP)),
+});
+
 export const createOperationSchema = z
   .object({
     customerId: z.string().trim().min(1, "Müşteri seçimi zorunludur."),
@@ -50,6 +100,7 @@ export const createOperationSchema = z
       .nullish()
       .transform((val) => (val && val.trim() ? val.trim() : null)),
     operatorId: z.string().trim().min(1, "Operatör seçimi zorunludur."),
+    droneId: optionalDroneIdSchema.default(null),
     operationDate: dateOnlyStringSchema,
     durationHours: createDecimalStringSchema({
       label: "Çalışma süresi (saat)",
@@ -82,6 +133,9 @@ export const createOperationSchema = z
     dueType: paymentDueTypeSchema.default("ON_DELIVERY"),
     paymentDueDate: optionalDateSchema,
     chemicalSuppliedBy: chemicalSupplierSchema.default("BUSINESS"),
+    weatherWindKmh: optionalWeatherDecimalSchema("Rüzgâr hızı", 0, 200).default(null),
+    weatherTempC: optionalWeatherDecimalSchema("Sıcaklık", -40, 70).default(null),
+    chemicalUsages: z.array(chemicalUsageItemSchema).max(20).optional().default([]),
     notes: optionalTextSchema(1000, "Operasyon notu"),
   })
   .superRefine((data, ctx) => {
@@ -107,6 +161,7 @@ export const updateOperationAdminSchema = z
   .object({
     id: z.string().trim().min(1, "Operasyon kimliği zorunludur."),
     operatorId: z.string().trim().min(1, "Operatör seçimi zorunludur."),
+    droneId: optionalDroneIdSchema.default(null),
     operationDate: dateOnlyStringSchema,
     durationHours: createDecimalStringSchema({
       label: "Çalışma süresi (saat)",
@@ -139,6 +194,8 @@ export const updateOperationAdminSchema = z
     dueType: paymentDueTypeSchema,
     paymentDueDate: optionalDateSchema,
     chemicalSuppliedBy: chemicalSupplierSchema,
+    weatherWindKmh: optionalWeatherDecimalSchema("Rüzgâr hızı", 0, 200).default(null),
+    weatherTempC: optionalWeatherDecimalSchema("Sıcaklık", -40, 70).default(null),
     notes: optionalTextSchema(1000, "Operasyon notu"),
   })
   .superRefine((data, ctx) => {

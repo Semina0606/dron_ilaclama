@@ -94,6 +94,19 @@ vi.mock("@/lib/db", () => ({
 describe("Faz 5 güvenlik, fiyat manipülasyonu, RBAC ve teklif dönüşüm testleri", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mockTransaction.mockImplementation(async (cb: (tx: unknown) => Promise<unknown>) =>
+      cb({
+        sprayingOperation: {
+          create: mockOpCreate,
+          findFirst: mockOpFindFirst,
+          update: mockOpUpdate,
+        },
+        quote: {
+          findFirst: mockQuoteFindFirst,
+          update: mockQuoteUpdate,
+        },
+      }),
+    );
     mockRequireRole.mockImplementation(async (roles: readonly string[]) => {
       if (roles.includes("ADMIN")) {
         return {

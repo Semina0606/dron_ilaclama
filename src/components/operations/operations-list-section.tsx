@@ -10,6 +10,7 @@ import {
   ChevronRight,
   Crosshair,
   Edit3,
+  FileText,
   MoreHorizontal,
   Play,
   XCircle,
@@ -307,6 +308,20 @@ export function OperationsListSection({
                           <DropdownMenuItem onClick={() => onEditOperation(op)}>
                             <Edit3 className="size-4" aria-hidden="true" />
                             <span>Düzenle</span>
+                          </DropdownMenuItem>
+                        ) : null}
+                        {isAdmin ? (
+                          <DropdownMenuItem
+                            onClick={() =>
+                              window.open(
+                                `/api/pdf/operations/${op.id}`,
+                                "_blank",
+                                "noopener,noreferrer",
+                              )
+                            }
+                          >
+                            <FileText className="size-4" aria-hidden="true" />
+                            <span>PDF Makbuz</span>
                           </DropdownMenuItem>
                         ) : null}
                         {canMutate ? (

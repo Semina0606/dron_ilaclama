@@ -140,6 +140,15 @@ export function QuotesListSection({
                 </div>
 
                 <div className="flex flex-wrap items-center justify-end gap-2">
+                  <a
+                    href={`/api/pdf/quotes/${quote.id}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex min-h-9 items-center gap-1.5 rounded-[var(--radius-input)] border border-[var(--border)] bg-[var(--surface)] px-3 text-xs font-semibold text-[var(--text)] transition-colors hover:bg-[var(--surface-2)]"
+                  >
+                    <FileText className="size-3.5" aria-hidden="true" />
+                    <span>PDF</span>
+                  </a>
                   {effectiveStatus === "DRAFT" ? (
                     <Button
                       type="button"

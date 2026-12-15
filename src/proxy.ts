@@ -24,6 +24,7 @@ function buildCsp(nonce: string, isProd: boolean): string {
     "img-src 'self' data: blob: https:",
     "font-src 'self'",
     "connect-src 'self' https://challenges.cloudflare.com",
+    "worker-src 'self'",
     "frame-src https://challenges.cloudflare.com",
     "object-src 'none'",
     "base-uri 'self'",
@@ -114,7 +115,7 @@ export const config = {
   matcher: [
     {
       source:
-        "/((?!_next/static|_next/image|favicon.ico|icon.svg|robots.txt|sitemap.xml|brand/|.*\\.(?:svg|png|jpg|jpeg|webp|ico|css|js|map|woff2?)$).*)",
+        "/((?!_next/static|_next/image|favicon.ico|icon.svg|manifest.json|sw.js|robots.txt|sitemap.xml|brand/|icons/|fonts/|.*\\.(?:svg|png|jpg|jpeg|webp|ico|css|js|map|woff2?|ttf)$).*)",
       missing: [
         { type: "header", key: "next-router-prefetch" },
         { type: "header", key: "purpose", value: "prefetch" },

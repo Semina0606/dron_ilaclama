@@ -3,6 +3,10 @@
 import { useState, useTransition, type FormEvent } from "react";
 import { AlertTriangle, CalendarCheck2, Loader2 } from "lucide-react";
 import { toast } from "sonner";
+import {
+  OperationFleetWeatherSection,
+  type ChemicalUsageRow,
+} from "@/components/operations/operation-fleet-weather-section";
 import { OperationPricePreview } from "@/components/operations/operation-price-preview";
 import {
   CHEMICAL_SUPPLIER_LABELS,
@@ -47,6 +51,13 @@ export interface OperationFormDialogProps {
   initialAppointmentId?: string | null;
   customers: OperationCustomerOption[];
   operators: OperationOperatorOption[];
+  drones?: Array<{ id: string; name: string; model: string; serialNo: string }>;
+  chemicalStocks?: Array<{
+    id: string;
+    name: string;
+    unitLabel: string;
+    currentQuantity: string;
+  }>;
   approvedAppointments: ApprovedAppointmentOption[];
   pricingSettings: PricingSettingsDTO;
   onSaved: () => void;
@@ -64,6 +75,8 @@ function OperationFormDialogInner({
   initialAppointmentId,
   customers,
   operators,
+  drones = [],
+  chemicalStocks = [],
   approvedAppointments,
   pricingSettings,
   onSaved,
@@ -85,6 +98,14 @@ function OperationFormDialogInner({
   const [operatorId, setOperatorId] = useState(
     editingOperation?.operatorId ?? operators[0]?.id ?? "",
   );
+  const [droneId, setDroneId] = useState(editingOperation?.droneId ?? "");
+  const [weatherWindKmh, setWeatherWindKmh] = useState(
+    editingOperation?.weatherWindKmh ?? "",
+  );
+  const [weatherTempC, setWeatherTempC] = useState(
+    editingOperation?.weatherTempC ?? "",
+  );
+  const [chemicalUsages, setChemicalUsages] = useState<ChemicalUsageRow[]>([]);
   const [operationDate, setOperationDate] = useState(
     editingOperation?.operationDate ??
       prefillAppt?.date ??
@@ -175,6 +196,7 @@ function OperationFormDialogInner({
         ? await updateOperationAdminAction({
             id: editingOperation.id,
             operatorId,
+            droneId: droneId || null,
             operationDate,
             durationHours,
             travelHours: travelHours.trim() || null,
@@ -187,6 +209,8 @@ function OperationFormDialogInner({
             dueType,
             paymentDueDate: dueType === "FIXED" ? paymentDueDate : null,
             chemicalSuppliedBy,
+            weatherWindKmh: weatherWindKmh.trim() || null,
+            weatherTempC: weatherTempC.trim() || null,
             notes,
           })
         : await createOperationAction({
@@ -194,6 +218,7 @@ function OperationFormDialogInner({
             fieldId,
             appointmentId: appointmentId || null,
             operatorId,
+            droneId: droneId || null,
             operationDate,
             durationHours,
             travelHours: travelHours.trim() || null,
@@ -206,6 +231,11 @@ function OperationFormDialogInner({
             dueType,
             paymentDueDate: dueType === "FIXED" ? paymentDueDate : null,
             chemicalSuppliedBy,
+            weatherWindKmh: weatherWindKmh.trim() || null,
+            weatherTempC: weatherTempC.trim() || null,
+            chemicalUsages: chemicalUsages.filter(
+              (r) => r.chemicalStockId && r.quantity.trim() !== "",
+            ),
             notes,
           });
 
@@ -581,6 +611,23 @@ function OperationFormDialogInner({
               </select>
             </div>
           </div>
+
+          <OperationFleetWeatherSection
+            fieldId={fieldId}
+            operationDate={operationDate}
+            isEditing={Boolean(editingOperation)}
+            droneId={droneId}
+            onDroneIdChange={setDroneId}
+            drones={drones}
+            weatherWindKmh={weatherWindKmh}
+            onWeatherWindChange={setWeatherWindKmh}
+            weatherTempC={weatherTempC}
+            onWeatherTempChange={setWeatherTempC}
+            chemicalStocks={chemicalStocks}
+            chemicalUsages={chemicalUsages}
+            onChemicalUsagesChange={setChemicalUsages}
+            selectClassName={SELECT_CLASS}
+          />
 
           <div className="space-y-1">
             <label htmlFor="op-notes" className="text-xs font-semibold">

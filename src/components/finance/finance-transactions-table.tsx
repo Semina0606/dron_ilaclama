@@ -6,6 +6,7 @@ import {
   ArrowUpRight,
   ChevronLeft,
   ChevronRight,
+  FileText,
   Paperclip,
   RotateCcw,
   Wallet,
@@ -155,6 +156,18 @@ export function FinanceTransactionsTable({
                   </td>
                   <td className="px-4 py-3 text-right">
                     <div className="inline-flex items-center gap-1">
+                      {isIncome && !isReversal ? (
+                        <a
+                          href={`/api/pdf/transactions/${item.id}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          aria-label="Tahsilat makbuzu PDF"
+                          title="Tahsilat makbuzu (PDF)"
+                          className="inline-flex size-9 items-center justify-center rounded-lg text-[var(--primary-ink)] transition-colors hover:bg-[var(--primary-soft)]"
+                        >
+                          <FileText className="size-4" aria-hidden="true" />
+                        </a>
+                      ) : null}
                       <Button
                         type="button"
                         variant="ghost"
@@ -228,6 +241,17 @@ export function FinanceTransactionsTable({
               <div className="flex items-center justify-between gap-2 text-xs text-[var(--text-muted)]">
                 <span>{PAYMENT_METHOD_LABELS[item.method]}</span>
                 <div className="flex items-center gap-1">
+                  {isIncome && !isReversal ? (
+                    <a
+                      href={`/api/pdf/transactions/${item.id}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex min-h-8 items-center gap-1 rounded-lg border border-[var(--border)] px-2.5 text-xs font-semibold text-[var(--primary-ink)]"
+                    >
+                      <FileText className="size-3.5" aria-hidden="true" />
+                      <span>PDF</span>
+                    </a>
+                  ) : null}
                   <Button
                     type="button"
                     size="sm"

@@ -5,15 +5,15 @@ import {
   TrendingUp,
   Wallet,
 } from "lucide-react";
-import {
-  FlightSuitabilityCard,
-  TodayPlanCard,
-} from "@/components/dashboard/bento-placeholders";
+import { TodayPlanCard } from "@/components/dashboard/bento-placeholders";
 import { HeroCard } from "@/components/dashboard/hero-card";
+import { InventoryAlertsCard } from "@/components/dashboard/inventory-alerts-card";
 import { RevenueChartCard } from "@/components/dashboard/revenue-chart-card";
 import { SetupWizardCard } from "@/components/dashboard/setup-wizard-card";
 import { UpcomingPaymentsWidget } from "@/components/dashboard/upcoming-payments-widget";
 import { KpiCard } from "@/components/shared/kpi-card";
+import { FlightSuitabilityCard } from "@/components/weather/flight-suitability-card";
+import { getIstanbulTodayString } from "@/lib/date";
 import { getIstanbulGreeting } from "@/lib/format";
 import { requireRole } from "@/server/dal/guards";
 import {
@@ -22,7 +22,11 @@ import {
 } from "@/server/services/business-profile.service";
 import { countActiveCustomers } from "@/server/services/customer.service";
 import { getAdminDashboardSnapshot } from "@/server/services/dashboard-kpi.service";
+import { listFleetOverview } from "@/server/services/fleet.service";
 import { getOrCreatePricingSettings } from "@/server/services/pricing.service";
+import { listStockOverview } from "@/server/services/stock.service";
+import { findRiskyUpcomingAppointments } from "@/server/services/weather-alerts.service";
+import { getWeatherForFieldOrDefault } from "@/server/services/weather.service";
 
 export const metadata: Metadata = {
   title: "Genel Bakış",
@@ -34,14 +38,38 @@ export default async function DashboardHomePage() {
   const greeting = getIstanbulGreeting();
   const firstName = (user.name || user.email).split(/\s+/)[0] ?? "Kullanıcı";
 
-  const [profile, customerCount, pricing, snapshot] = isAdmin
-    ? await Promise.all([
-        getOrCreateBusinessProfile(),
-        countActiveCustomers().catch(() => 0),
-        getOrCreatePricingSettings().catch(() => null),
-        getAdminDashboardSnapshot().catch(() => null),
-      ])
-    : [null, 0, null, null];
+  const todayStr = getIstanbulTodayString();
+
+  const [
+    profile,
+    customerCount,
+    pricing,
+    snapshot,
+    weatherForecast,
+    riskyAppointments,
+    fleetOverview,
+    stockOverview,
+  ] = await Promise.all([
+    isAdmin ? getOrCreateBusinessProfile() : Promise.resolve(null),
+    isAdmin ? countActiveCustomers().catch(() => 0) : Promise.resolve(0),
+    isAdmin ? getOrCreatePricingSettings().catch(() => null) : Promise.resolve(null),
+    isAdmin ? getAdminDashboardSnapshot().catch(() => null) : Promise.resolve(null),
+    getWeatherForFieldOrDefault().catch(() => null),
+    isAdmin
+      ? findRiskyUpcomingAppointments({ todayStr }).catch(() => [])
+      : Promise.resolve([]),
+    listFleetOverview().catch(() => ({
+      drones: [],
+      batteries: [],
+      maintenanceLogs: [],
+      alerts: [],
+    })),
+    listStockOverview().catch(() => ({
+      stocks: [],
+      movements: [],
+      lowStockItems: [],
+    })),
+  ]);
 
   const hasPricingConfig = Boolean(
     pricing &&
@@ -66,6 +94,11 @@ export default async function DashboardHomePage() {
       />
 
       {isAdmin ? <SetupWizardCard steps={setupSteps} /> : null}
+
+      <InventoryAlertsCard
+        fleetAlerts={fleetOverview.alerts}
+        lowStockItems={stockOverview.lowStockItems}
+      />
 
       <div className="grid grid-cols-1 gap-5 md:grid-cols-12">
         {isAdmin && snapshot ? (
@@ -154,7 +187,11 @@ export default async function DashboardHomePage() {
               : "order-2 md:col-span-5"
           }
         >
-          <FlightSuitabilityCard />
+          <FlightSuitabilityCard
+            forecast={weatherForecast}
+            riskyAppointments={riskyAppointments}
+            isAdmin={isAdmin}
+          />
         </div>
       </div>
     </div>

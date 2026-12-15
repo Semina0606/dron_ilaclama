@@ -178,6 +178,8 @@ export function OperationsPageClient({
             initialAppointmentId={editingOp ? null : initialAppointmentId}
             customers={formOptions.customers}
             operators={formOptions.operators}
+            drones={formOptions.drones}
+            chemicalStocks={formOptions.chemicalStocks}
             approvedAppointments={formOptions.approvedAppointments}
             pricingSettings={formOptions.pricingSettings}
             onSaved={() => router.refresh()}

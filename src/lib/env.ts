@@ -39,6 +39,8 @@ export const serverEnvSchema = z.object({
   NETGSM_PASSWORD: z.string().min(1).optional(),
   NETGSM_MSGHEADER: z.string().min(1).optional(),
   SMS_WEBHOOK_SECRET: z.string().min(16).optional(),
+  OPEN_METEO_API_KEY: z.string().min(1).optional(),
+  OPEN_METEO_BASE_URL: z.url().optional(),
 });
 
 export const storageEnvSchema = z.object({

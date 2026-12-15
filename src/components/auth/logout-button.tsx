@@ -4,6 +4,7 @@ import { useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Loader2, LogOut } from "lucide-react";
 import { toast } from "sonner";
+import { clearPwaCaches } from "@/components/shared/pwa-provider";
 import { Button } from "@/components/ui/button";
 import { logoutAction } from "@/server/actions/auth.actions";
 
@@ -18,6 +19,7 @@ export function LogoutButton() {
         toast.error(result.error.message);
         return;
       }
+      await clearPwaCaches();
       toast.success("Oturumunuz kapatıldı.");
       router.replace("/login");
       router.refresh();

@@ -19,6 +19,7 @@ import {
   TIME_SLOT_CONFIG,
   type AppointmentTimeSlotKey,
 } from "@/lib/date";
+import { WeatherInlinePreview } from "@/components/weather/weather-inline-preview";
 import { createAdminAppointmentAction } from "@/server/actions/appointment.actions";
 
 export interface SelectCustomerOption {
@@ -226,6 +227,10 @@ function AppointmentFormDialogInner({
                 disabled={isPending}
                 required
               />
+            </div>
+
+            <div className="sm:col-span-2">
+              <WeatherInlinePreview fieldId={fieldId || null} dateStr={date} />
             </div>
 
             <div className="space-y-1.5 sm:col-span-2">

@@ -22,7 +22,15 @@ import {
   cancelReceivableForOperationInTx,
   createReceivableForOperationInTx,
 } from "@/server/services/finance.service";
+import {
+  applyOperationDroneHoursInTx,
+  reverseOperationDroneHoursInTx,
+} from "@/server/services/fleet.service";
 import { resolveEffectiveRatesForCustomer } from "@/server/services/pricing.service";
+import {
+  recordStockMovementInTx,
+  reverseOperationStockMovementsInTx,
+} from "@/server/services/stock.service";
 import {
   getSignedFileUrl,
   uploadPrivateFile,
@@ -122,39 +130,64 @@ export async function createOperationRecord(
     discount: input.discount,
   });
 
-  const row = await db.sprayingOperation.create({
-    data: {
-      customerId: input.customerId,
-      fieldId: input.fieldId,
-      appointmentId: input.appointmentId,
-      operatorId: input.operatorId,
-      operationDate: parseDateOnly(input.operationDate),
-      durationHours: new Prisma.Decimal(input.durationHours),
-      travelHours:
-        input.travelHours !== null ? new Prisma.Decimal(input.travelHours) : null,
-      billableTravel: input.billableTravel,
-      sprayedDecare: new Prisma.Decimal(input.sprayedDecare),
-      pricingModel: input.pricingModel,
-      hourlyRateSnapshot: new Prisma.Decimal(calc.hourlyRate),
-      decareRateSnapshot: new Prisma.Decimal(calc.decareRate),
-      vatRateSnapshot: new Prisma.Decimal(calc.vatRate),
-      vatModeSnapshot: calc.vatMode,
-      priceSource: rates.priceSource,
-      extraFee: new Prisma.Decimal(calc.extraFee),
-      extraFeeNote: input.extraFeeNote || null,
-      discount: new Prisma.Decimal(calc.discount),
-      subtotal: new Prisma.Decimal(calc.subtotal),
-      vatAmount: new Prisma.Decimal(calc.vatAmount),
-      totalAmount: new Prisma.Decimal(calc.totalAmount),
-      dueType: input.dueType,
-      paymentDueDate: input.paymentDueDate
-        ? parseDateOnly(input.paymentDueDate)
-        : null,
-      chemicalSuppliedBy: input.chemicalSuppliedBy,
-      status: "PLANNED",
-      notes: input.notes || null,
-    },
-    include: OPERATION_INCLUDE,
+  const row = await db.$transaction(async (tx) => {
+    const createdOp = await tx.sprayingOperation.create({
+      data: {
+        customerId: input.customerId,
+        fieldId: input.fieldId,
+        appointmentId: input.appointmentId,
+        operatorId: input.operatorId,
+        droneId: input.droneId ?? null,
+        operationDate: parseDateOnly(input.operationDate),
+        durationHours: new Prisma.Decimal(input.durationHours),
+        travelHours:
+          input.travelHours !== null ? new Prisma.Decimal(input.travelHours) : null,
+        billableTravel: input.billableTravel,
+        sprayedDecare: new Prisma.Decimal(input.sprayedDecare),
+        pricingModel: input.pricingModel,
+        hourlyRateSnapshot: new Prisma.Decimal(calc.hourlyRate),
+        decareRateSnapshot: new Prisma.Decimal(calc.decareRate),
+        vatRateSnapshot: new Prisma.Decimal(calc.vatRate),
+        vatModeSnapshot: calc.vatMode,
+        priceSource: rates.priceSource,
+        extraFee: new Prisma.Decimal(calc.extraFee),
+        extraFeeNote: input.extraFeeNote || null,
+        discount: new Prisma.Decimal(calc.discount),
+        subtotal: new Prisma.Decimal(calc.subtotal),
+        vatAmount: new Prisma.Decimal(calc.vatAmount),
+        totalAmount: new Prisma.Decimal(calc.totalAmount),
+        dueType: input.dueType,
+        paymentDueDate: input.paymentDueDate
+          ? parseDateOnly(input.paymentDueDate)
+          : null,
+        chemicalSuppliedBy: input.chemicalSuppliedBy,
+        weatherWindKmh:
+          input.weatherWindKmh !== null && input.weatherWindKmh !== undefined
+            ? new Prisma.Decimal(input.weatherWindKmh)
+            : null,
+        weatherTempC:
+          input.weatherTempC !== null && input.weatherTempC !== undefined
+            ? new Prisma.Decimal(input.weatherTempC)
+            : null,
+        status: "PLANNED",
+        notes: input.notes || null,
+      },
+      include: OPERATION_INCLUDE,
+    });
+
+    if (input.chemicalUsages && input.chemicalUsages.length > 0) {
+      for (const usage of input.chemicalUsages) {
+        await recordStockMovementInTx(tx, {
+          chemicalStockId: usage.chemicalStockId,
+          type: "OUT",
+          quantity: usage.quantity,
+          operationId: createdOp.id,
+          reason: `Operasyon ilaç kullanımı (${createdOp.field.name})`,
+        });
+      }
+    }
+
+    return createdOp;
   });
 
   return { created: serializeOperation(row, true) };
@@ -205,6 +238,7 @@ export async function updateOperationAdminRecord(
     where: { id: existing.id },
     data: {
       operatorId: input.operatorId,
+      droneId: input.droneId ?? null,
       operationDate: parseDateOnly(input.operationDate),
       durationHours: new Prisma.Decimal(input.durationHours),
       travelHours:
@@ -223,6 +257,14 @@ export async function updateOperationAdminRecord(
         ? parseDateOnly(input.paymentDueDate)
         : null,
       chemicalSuppliedBy: input.chemicalSuppliedBy,
+      weatherWindKmh:
+        input.weatherWindKmh !== null && input.weatherWindKmh !== undefined
+          ? new Prisma.Decimal(input.weatherWindKmh)
+          : null,
+      weatherTempC:
+        input.weatherTempC !== null && input.weatherTempC !== undefined
+          ? new Prisma.Decimal(input.weatherTempC)
+          : null,
       notes: input.notes || null,
     },
     include: OPERATION_INCLUDE,
@@ -326,6 +368,9 @@ export async function completeOperationRecord(
       id: true,
       customerId: true,
       operatorId: true,
+      droneId: true,
+      droneHoursApplied: true,
+      durationHours: true,
       status: true,
       appointmentId: true,
       totalAmount: true,
@@ -345,10 +390,21 @@ export async function completeOperationRecord(
 
   let receivableId: string | null = null;
   await db.$transaction(async (tx) => {
+    const applyDroneHours = Boolean(existing.droneId && !existing.droneHoursApplied);
     await tx.sprayingOperation.update({
       where: { id: existing.id },
-      data: { status: "COMPLETED", completedAt: new Date() },
+      data: {
+        status: "COMPLETED",
+        completedAt: new Date(),
+        ...(applyDroneHours ? { droneHoursApplied: true } : {}),
+      },
     });
+    if (applyDroneHours && existing.droneId) {
+      await applyOperationDroneHoursInTx(tx, {
+        droneId: existing.droneId,
+        durationHours: existing.durationHours,
+      });
+    }
     if (existing.appointmentId) {
       await tx.appointment.update({
         where: { id: existing.appointmentId },
@@ -384,7 +440,14 @@ export async function cancelOperationRecord(
 }> {
   const existing = await db.sprayingOperation.findFirst({
     where: { id, deletedAt: null },
-    select: { id: true, customerId: true, status: true },
+    select: {
+      id: true,
+      customerId: true,
+      status: true,
+      droneId: true,
+      droneHoursApplied: true,
+      durationHours: true,
+    },
   });
   if (!existing) throw new AppError("NOT_FOUND", "Operasyon kaydı bulunamadı.");
   if (existing.status === "CANCELLED") {
@@ -393,11 +456,24 @@ export async function cancelOperationRecord(
 
   await db.$transaction(async (tx) => {
     await cancelReceivableForOperationInTx(tx, existing.id);
+    await reverseOperationStockMovementsInTx(tx, {
+      operationId: existing.id,
+      reason: cancelReason,
+    });
+    if (existing.droneId && existing.droneHoursApplied) {
+      await reverseOperationDroneHoursInTx(tx, {
+        droneId: existing.droneId,
+        durationHours: existing.durationHours,
+      });
+    }
     await tx.sprayingOperation.update({
       where: { id: existing.id },
-      data: { status: "CANCELLED", cancelReason },
+      data: {
+        status: "CANCELLED",
+        cancelReason,
+        droneHoursApplied: false,
+      },
     });
-    // TODO(FAZ8): İptalde ilişkili stok hareketleri (Faz 8) ters kayıt ile geri alınır.
   });
 
   return {

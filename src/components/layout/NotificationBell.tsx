@@ -12,6 +12,7 @@ import {
   Loader2,
   Package,
   Smartphone,
+  Wind,
   Wrench,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -70,6 +71,13 @@ function TypeIcon({ type }: { type: InAppNotificationDTO["type"] }) {
       return (
         <Wrench
           className="size-4 shrink-0 text-[var(--info-ink)]"
+          aria-hidden="true"
+        />
+      );
+    case "WEATHER_ALERT":
+      return (
+        <Wind
+          className="size-4 shrink-0 text-[var(--danger-ink)]"
           aria-hidden="true"
         />
       );

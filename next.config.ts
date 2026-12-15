@@ -17,7 +17,13 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
-  serverExternalPackages: ["pino", "sharp", "pg", "@prisma/adapter-pg"],
+  serverExternalPackages: [
+    "pino",
+    "sharp",
+    "pg",
+    "@prisma/adapter-pg",
+    "@react-pdf/renderer",
+  ],
   experimental: {
     turbopackPluginRuntimeStrategy: "forceWorkerThreads",
   },

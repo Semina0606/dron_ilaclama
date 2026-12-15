@@ -15,6 +15,7 @@ import {
 import { toast } from "sonner";
 import { getBreadcrumbs } from "@/components/layout/navigation";
 import { NotificationBell } from "@/components/layout/NotificationBell";
+import { clearPwaCaches } from "@/components/shared/pwa-provider";
 import { ThemeToggle } from "@/components/shared/theme-toggle";
 import {
   DropdownMenu,
@@ -60,6 +61,7 @@ export function Topbar({
         toast.error(result.error.message);
         return;
       }
+      await clearPwaCaches();
       toast.success("Oturumunuz kapatıldı.");
       router.replace("/login");
       router.refresh();

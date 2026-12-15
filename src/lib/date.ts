@@ -4,6 +4,8 @@ export const ISTANBUL_TZ = "Europe/Istanbul";
 
 export type AppointmentTimeSlotKey = "MORNING" | "NOON" | "AFTERNOON";
 
+export const TIME_SLOTS = ["MORNING", "NOON", "AFTERNOON"] as const;
+
 export const TIME_SLOT_CONFIG: Record<
   AppointmentTimeSlotKey,
   {
@@ -63,6 +65,12 @@ export function toDateOnlyString(date: Date): string {
   const month = String(date.getUTCMonth() + 1).padStart(2, "0");
   const day = String(date.getUTCDate()).padStart(2, "0");
   return `${year}-${month}-${day}`;
+}
+
+export function addDaysDateOnly(dateStr: string, days: number): string {
+  const d = parseDateOnly(dateStr);
+  d.setUTCDate(d.getUTCDate() + days);
+  return toDateOnlyString(d);
 }
 
 /**

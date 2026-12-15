@@ -1,0 +1,31 @@
+{
+  "name": "DROTAR — Dron İlaçlama ve Ön Muhasebe",
+  "short_name": "DROTAR",
+  "description": "Dron ilaçlama operasyonları, randevu yönetimi, filo, stok ve ön muhasebe platformu.",
+  "lang": "tr",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "theme_color": "#15803D",
+  "background_color": "#F7FAF8",
+  "icons": [
+    {
+      "src": "/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/brand/drotar-logo.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}
