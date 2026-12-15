@@ -15,9 +15,9 @@ Drone/Battery ─ MaintenanceLog   ChemicalStock 1─N StockMovement   DayPlan 1
 |---|---|---|
 | 1 | `AuditLog` | userId?, action, entity, entityId, oldData, newData, ip |
 | 1 | `RateLimit` | key unique, count, resetAt |
-| 1 | `BusinessProfile` (tek satır) | unvan, telefon, adres, IBAN, logoFileId?, smsSignature, kapasite (günlük ekip/dron), kapalı günler |
-| 1 | `FileAsset` | ownerType, ownerId, storageKey, mime, size, uploadedById |
-| 2 | `User` (+kütüphane tabloları) | email unique, role, mustChangePassword, isActive, twoFactorEnabled |
+| 1 | `BusinessProfile` (tek satır) | singletonKey unique, companyName, phone, address, iban, logoFileId?, smsSignature, dailyCapacity, closedDays[] |
+| 1 | `FileAsset` | ownerType, ownerId, storageKey unique, mime, size, uploadedById, deletedAt? |
+| 2 | `User` · `Session` · `Account` · `Verification` · `TwoFactor` (Better Auth) | User: email unique, name, emailVerified, image?, role (`ADMIN\|OPERATOR\|CUSTOMER`), mustChangePassword, isActive, twoFactorEnabled; Session: token unique, expiresAt, userId, ipAddress?, userAgent?; Account: providerId, accountId, password?, userId; Verification: identifier, value, expiresAt; TwoFactor: userId unique, secret, backupCodes |
 | 4 | `Customer` | userId? unique, fullName, phone, email?, region, tags[], notes, reminderOptOut, consentAt, deletedAt |
 | 4 | `Field` | customerId, name, areaDecare, cropType, lat?, lng?, sensitiveNeighborNote?, deletedAt |
 | 4 | `Appointment` | customerId, fieldId, date, timeSlot, estimatedDecare, status, source, cancelReason? |

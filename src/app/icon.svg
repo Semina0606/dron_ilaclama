@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="DROTAR">
+  <rect width="64" height="64" rx="16" fill="#15803D"/>
+  <g stroke="#ECFDF5" stroke-width="3.2" stroke-linecap="round">
+    <path d="M20 20l8 8M44 20l-8 8M20 44l8-8M44 44l-8-8"/>
+  </g>
+  <g fill="#ECFDF5">
+    <circle cx="17" cy="17" r="5.5"/><circle cx="47" cy="17" r="5.5"/>
+    <circle cx="17" cy="47" r="5.5"/><circle cx="47" cy="47" r="5.5"/>
+  </g>
+  <rect x="25" y="25" width="14" height="14" rx="5" fill="#FBBF24"/>
+  <path d="M32 45c-2.2 2.6-3.4 4.4-3.4 5.8a3.4 3.4 0 0 0 6.8 0c0-1.4-1.2-3.2-3.4-5.8z" fill="#FBBF24"/>
+</svg>

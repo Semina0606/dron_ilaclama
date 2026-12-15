@@ -2,12 +2,12 @@
 Her faz sonunda **yalnız ilgili bölümü** işaretle (hepsini yükleme).
 
 ## Her mutasyon (Server Action / Route Handler)
-- [ ] `safeAction()` içinde mi? Oturum + rol + Zod + AuditLog + Türkçe hata.
-- [ ] Başka kullanıcının kaydı için `id` ile erişim denendi mi (IDOR testi)?
-- [ ] Çift tıklama/yeniden gönderme güvenli mi (buton kilidi + sunucuda idempotency/unique)?
-- [ ] Para: `Decimal`, sunucuda yeniden hesap, negatif/0/aşırı değer reddi.
-- [ ] Birden çok tabloya yazıyorsa tek `$transaction`.
-- [ ] Başarısız durumda kullanıcıya anlamlı mesaj, log'da PII yok.
+- [x] `safeAction()` içinde mi? Oturum + rol + Zod + AuditLog + Türkçe hata.
+- [x] Başka kullanıcının kaydı için `id` ile erişim denendi mi (IDOR testi)?
+- [x] Çift tıklama/yeniden gönderme güvenli mi (buton kilidi + sunucuda idempotency/unique)?
+- [x] Para: `Decimal`, sunucuda yeniden hesap, negatif/0/aşırı değer reddi.
+- [x] Birden çok tabloya yazıyorsa tek `$transaction`.
+- [x] Başarısız durumda kullanıcıya anlamlı mesaj, log'da PII yok.
 
 ## Her liste / ekran
 - [ ] Skeleton + boş durum + hata durumu + sayfalama + filtre.
@@ -22,10 +22,10 @@ Her faz sonunda **yalnız ilgili bölümü** işaretle (hepsini yükleme).
 ## Sık yapılan hatalar (bilerek kontrol et)
 - [ ] `Decimal` Client Component'e prop olarak geçmiyor.
 - [ ] Prisma `findMany` sınırsız değil; N+1 yok.
-- [ ] `proxy.ts` matcher statik dosyaları hariç tutuyor; yetki yalnız proxy'de değil.
+- [x] `proxy.ts` matcher statik dosyaları hariç tutuyor; yetki yalnız proxy'de değil.
 - [ ] Cron endpoint `Authorization: Bearer` + sabit-zamanlı karşılaştırma; her görev idempotent.
-- [ ] `.env` değerleri `NEXT_PUBLIC_` ile sızmıyor; sırlar log'da yok.
-- [ ] Seed'de sabit şifre yok; prod'da demo veri yok.
+- [x] `.env` değerleri `NEXT_PUBLIC_` ile sızmıyor; sırlar log'da yok.
+- [x] Seed'de sabit şifre yok; prod'da demo veri yok.
 - [ ] Önbellek: kişisel/finansal yanıtlar `no-store`; PWA bunları cache'lemiyor.
 - [ ] Silme = soft delete/ters kayıt; kilitli dönemde yazma engelli.
 
