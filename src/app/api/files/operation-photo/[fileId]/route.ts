@@ -1,7 +1,17 @@
 import { NextResponse } from "next/server";
+import { z } from "zod";
 import { AppError } from "@/server/action";
-import { AuthError, getCurrentUser } from "@/server/dal/guards";
+import {
+  AuthError,
+  getCurrentUser,
+  isMaintenanceMode,
+} from "@/server/dal/guards";
 import { getSignedOperationPhotoUrl } from "@/server/services/spray-log.service";
+
+const photoQuerySchema = z.object({
+  fileId: z.string().trim().min(1).max(64),
+  format: z.enum(["redirect", "json"]).default("redirect"),
+});
 
 export async function GET(
   request: Request,
@@ -14,14 +24,35 @@ export async function GET(
       { status: 401, headers: { "Cache-Control": "no-store" } },
     );
   }
+  if (isMaintenanceMode() && user.role !== "ADMIN") {
+    return NextResponse.json(
+      {
+        error:
+          "Sistem şu anda planlı bakım modundadır. Lütfen daha sonra tekrar deneyin.",
+      },
+      { status: 403, headers: { "Cache-Control": "no-store" } },
+    );
+  }
 
   const { fileId } = await context.params;
   const { searchParams } = new URL(request.url);
-  const wantsJson = searchParams.get("format") === "json";
+  const parsed = photoQuerySchema.safeParse({
+    fileId,
+    format: searchParams.get("format") ?? "redirect",
+  });
+  if (!parsed.success) {
+    return NextResponse.json(
+      { error: "Geçersiz dosya kimliği veya biçim parametresi." },
+      { status: 400, headers: { "Cache-Control": "no-store" } },
+    );
+  }
 
   try {
-    const signed = await getSignedOperationPhotoUrl({ fileId, actor: user });
-    if (wantsJson) {
+    const signed = await getSignedOperationPhotoUrl({
+      fileId: parsed.data.fileId,
+      actor: user,
+    });
+    if (parsed.data.format === "json") {
       return NextResponse.json(signed, {
         status: 200,
         headers: { "Cache-Control": "no-store, private" },

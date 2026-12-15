@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
 import { PortalShell } from "@/components/layout/PortalShell";
-import { getCurrentUser } from "@/server/dal/guards";
+import { getCurrentUser, isMaintenanceMode } from "@/server/dal/guards";
 
 export const dynamic = "force-dynamic";
 
@@ -21,6 +21,9 @@ export default async function PortalLayout({
   const user = await getCurrentUser();
   if (!user) {
     redirect("/login");
+  }
+  if (isMaintenanceMode() && user.role !== "ADMIN") {
+    redirect("/bakim");
   }
   if (user.role !== "CUSTOMER") {
     redirect("/dashboard");

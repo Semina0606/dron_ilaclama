@@ -134,9 +134,24 @@ export async function getDayPlanPageData(
           date: targetDate,
           ...(isAdmin ? {} : { operatorId: actor.id }),
         },
-        include: {
-          stops: { orderBy: { sortOrder: "asc" } },
+        select: {
+          id: true,
+          date: true,
+          operatorId: true,
+          notes: true,
+          stops: {
+            select: {
+              id: true,
+              appointmentId: true,
+              operationId: true,
+              sortOrder: true,
+              estimatedHours: true,
+              notes: true,
+            },
+            orderBy: { sortOrder: "asc" },
+          },
         },
+        take: 50,
       }),
     ]);
 

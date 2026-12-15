@@ -15,6 +15,7 @@ import {
   updateOperationAdminSchema,
 } from "@/lib/validators/operation";
 import { AppError, safeAction, type ActionResult } from "@/server/action";
+import { AuthError, requireRole } from "@/server/dal/guards";
 import { listOperationPhotos } from "@/server/services/operation-query.service";
 import {
   cancelOperationRecord,
@@ -279,6 +280,17 @@ const uploadOperationPhotoHandler = safeAction({
 export async function uploadOperationPhotoAction(
   formData: FormData,
 ): Promise<ActionResult<OperationPhotoDTO>> {
+  try {
+    await requireRole(["ADMIN", "OPERATOR"]);
+  } catch (err) {
+    if (err instanceof AuthError) {
+      return { ok: false, error: { code: err.code, message: err.message } };
+    }
+    return {
+      ok: false,
+      error: { code: "UNAUTHENTICATED", message: "Oturum açmanız gerekiyor." },
+    };
+  }
   const operationId = formData.get("operationId");
   const file = formData.get("photo");
   const rawTag = formData.get("tag");
@@ -296,6 +308,15 @@ export async function uploadOperationPhotoAction(
       error: {
         code: "VALIDATION",
         message: "Lütfen yüklemek için bir fotoğraf seçin.",
+      },
+    };
+  }
+  if (file.size <= 0 || file.size > 5 * 1024 * 1024) {
+    return {
+      ok: false,
+      error: {
+        code: "VALIDATION",
+        message: "Fotoğraf boş olamaz ve en fazla 5 MB olabilir.",
       },
     };
   }

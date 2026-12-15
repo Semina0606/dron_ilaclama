@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { maskPhoneTR } from "@/lib/format";
 import {
+  anonymizeCustomerSchema,
   createCustomerSchema,
   createFieldSchema,
   deleteCustomerSchema,
@@ -19,6 +20,7 @@ import {
   updateCustomerRecord,
   updateFieldRecord,
 } from "@/server/services/customer.service";
+import { anonymizeCustomerRecord } from "@/server/services/kvkk.service";
 
 const createCustomerHandler = safeAction({
   schema: createCustomerSchema,
@@ -185,4 +187,35 @@ export async function deleteFieldAction(
   rawInput: unknown,
 ): Promise<ActionResult<{ id: string }>> {
   return deleteFieldHandler(rawInput);
+}
+
+const anonymizeCustomerHandler = safeAction({
+  schema: anonymizeCustomerSchema,
+  roles: ["ADMIN"],
+  handler: async ({ input, setAudit }) => {
+    const result = await anonymizeCustomerRecord(input.id);
+    setAudit({
+      action: "CUSTOMER_KVKK_ANONYMIZED",
+      entity: "Customer",
+      entityId: result.id,
+      oldData: {
+        fullName: result.previousName,
+        hadPortalUser: result.hadPortalUser,
+      },
+      newData: {
+        reason: input.reason,
+        financialRecordsRetained: true,
+      },
+    });
+    revalidatePath("/dashboard");
+    revalidatePath("/dashboard/customers");
+    revalidatePath(`/dashboard/customers/${result.id}`);
+    return { id: result.id };
+  },
+});
+
+export async function anonymizeCustomerAction(
+  rawInput: unknown,
+): Promise<ActionResult<{ id: string }>> {
+  return anonymizeCustomerHandler(rawInput);
 }

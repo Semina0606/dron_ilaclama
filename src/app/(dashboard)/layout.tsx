@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
 import { DashboardShell } from "@/components/layout/DashboardShell";
-import { getCurrentUser } from "@/server/dal/guards";
+import { getCurrentUser, isMaintenanceMode } from "@/server/dal/guards";
 import { countPendingAppointments } from "@/server/services/appointment-query.service";
 import {
   countUnreadInAppNotifications,
@@ -28,7 +28,10 @@ export default async function DashboardLayout({
     redirect("/login");
   }
   if (user.role === "CUSTOMER") {
-    redirect("/portal");
+    redirect(isMaintenanceMode() ? "/bakim" : "/portal");
+  }
+  if (isMaintenanceMode() && user.role !== "ADMIN") {
+    redirect("/bakim");
   }
 
   const [pendingAppointments, unreadCount, notifications] = await Promise.all([

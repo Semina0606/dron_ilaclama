@@ -7,6 +7,7 @@ import {
   trPhoneSchema,
 } from "@/lib/validators/customer";
 import { safeAction, type ActionResult } from "@/server/action";
+import { AuthError, requireRole } from "@/server/dal/guards";
 import {
   commitCustomerImport,
   MAX_IMPORT_BYTES,
@@ -40,6 +41,17 @@ const previewImportHandler = safeAction({
 export async function previewCustomerImportAction(
   formData: FormData,
 ): Promise<ActionResult<CustomerImportPreview>> {
+  try {
+    await requireRole(["ADMIN", "OPERATOR"]);
+  } catch (err) {
+    if (err instanceof AuthError) {
+      return { ok: false, error: { code: err.code, message: err.message } };
+    }
+    return {
+      ok: false,
+      error: { code: "UNAUTHENTICATED", message: "Oturum açmanız gerekiyor." },
+    };
+  }
   const file = formData.get("file");
   if (!(file instanceof File)) {
     return {

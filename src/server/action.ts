@@ -13,6 +13,7 @@ import {
   createReferenceCode,
   createRequestLogger,
 } from "@/server/services/logger";
+import { reportServerError } from "@/server/services/monitoring.service";
 
 export type ActionErrorCode =
   | "UNAUTHENTICATED"
@@ -207,6 +208,12 @@ export function safeAction<TSchema extends z.ZodType, TOutput>(
         },
         "safeAction unexpected error",
       );
+      void reportServerError({
+        referenceId,
+        scope: "safeAction",
+        error: err,
+        context: { requestId },
+      });
 
       return {
         ok: false,

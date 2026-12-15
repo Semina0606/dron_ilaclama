@@ -17,6 +17,7 @@ import {
   updateCheckStatusSchema,
 } from "@/lib/validators/finance";
 import { AppError, safeAction, type ActionResult } from "@/server/action";
+import { AuthError, requireRole } from "@/server/dal/guards";
 import {
   approveDraftExpenseRecord,
   createRecurringExpenseRecord,
@@ -269,6 +270,17 @@ const uploadReceiptHandler = safeAction({
 export async function uploadTransactionReceiptAction(
   formData: FormData,
 ): Promise<ActionResult<{ fileId: string; url: string; mime: string }>> {
+  try {
+    await requireRole(["ADMIN"]);
+  } catch (err) {
+    if (err instanceof AuthError) {
+      return { ok: false, error: { code: err.code, message: err.message } };
+    }
+    return {
+      ok: false,
+      error: { code: "UNAUTHENTICATED", message: "Oturum açmanız gerekiyor." },
+    };
+  }
   const transactionId = formData.get("transactionId");
   const file = formData.get("receipt");
   if (typeof transactionId !== "string" || !transactionId.trim()) {
@@ -283,6 +295,15 @@ export async function uploadTransactionReceiptAction(
       error: {
         code: "VALIDATION",
         message: "Lütfen yüklemek için bir fiş/fotoğraf seçin.",
+      },
+    };
+  }
+  if (file.size <= 0 || file.size > 5 * 1024 * 1024) {
+    return {
+      ok: false,
+      error: {
+        code: "VALIDATION",
+        message: "Dosya boş olamaz ve en fazla 5 MB olabilir.",
       },
     };
   }

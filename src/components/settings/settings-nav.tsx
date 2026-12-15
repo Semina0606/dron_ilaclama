@@ -2,14 +2,14 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Bell, Building2, ShieldCheck, Users } from "lucide-react";
+import { Bell, Building2, FileSearch, ShieldCheck, Users } from "lucide-react";
 import { cn } from "cn";
 import type { Role } from "@/server/dal/guards";
 
 interface SettingsTab {
   href: string;
   label: string;
-  icon: "profile" | "security" | "users" | "notifications";
+  icon: "profile" | "security" | "users" | "notifications" | "audit";
   exact?: boolean;
   adminOnly?: boolean;
 }
@@ -39,6 +39,12 @@ const TABS: readonly SettingsTab[] = [
     icon: "notifications",
     adminOnly: true,
   },
+  {
+    href: "/dashboard/settings/audit-logs",
+    label: "Denetim Kayıtları",
+    icon: "audit",
+    adminOnly: true,
+  },
 ];
 
 function TabIcon({ icon }: { icon: SettingsTab["icon"] }) {
@@ -51,6 +57,8 @@ function TabIcon({ icon }: { icon: SettingsTab["icon"] }) {
       return <Users className="size-4 shrink-0" aria-hidden="true" />;
     case "notifications":
       return <Bell className="size-4 shrink-0" aria-hidden="true" />;
+    case "audit":
+      return <FileSearch className="size-4 shrink-0" aria-hidden="true" />;
   }
 }
 

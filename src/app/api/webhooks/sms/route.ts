@@ -38,21 +38,32 @@ export async function POST(request: Request) {
     );
   }
 
-  const updated = await db.notificationLog.updateMany({
-    where: { providerRef: parsed.data.providerRef, channel: "SMS" },
-    data: {
-      deliveryStatus: parsed.data.deliveryStatus,
-      ...(parsed.data.deliveryStatus === "UNDELIVERED"
-        ? {
-            status: "FAILED",
-            error: parsed.data.error ?? "Operatör teslim edilemedi bildirdi.",
-          }
-        : {}),
-    },
-  });
+  try {
+    const updated = await db.notificationLog.updateMany({
+      where: { providerRef: parsed.data.providerRef, channel: "SMS" },
+      data: {
+        deliveryStatus: parsed.data.deliveryStatus,
+        ...(parsed.data.deliveryStatus === "UNDELIVERED"
+          ? {
+              status: "FAILED",
+              error: parsed.data.error ?? "Operatör teslim edilemedi bildirdi.",
+            }
+          : {}),
+      },
+    });
 
-  return NextResponse.json(
-    { ok: true, updated: updated.count },
-    { status: 200 },
-  );
+    return NextResponse.json(
+      { ok: true, updated: updated.count },
+      { status: 200 },
+    );
+  } catch (err) {
+    logger.error(
+      { errMessage: err instanceof Error ? err.message : String(err) },
+      "SMS teslim raporu işlenirken hata oluştu.",
+    );
+    return NextResponse.json(
+      { error: "Teslim raporu kaydedilemedi." },
+      { status: 500 },
+    );
+  }
 }

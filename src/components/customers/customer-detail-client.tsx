@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { CustomerFormDialog } from "@/components/customers/customer-form-dialog";
+import { CustomerKvkkCard } from "@/components/customers/customer-kvkk-card";
 import { CustomerPriceOverridesSection } from "@/components/customers/customer-price-overrides-section";
 import { CustomerStatementSection } from "@/components/customers/customer-statement-section";
 import { FieldFormDialog } from "@/components/customers/field-form-dialog";
@@ -245,6 +246,12 @@ export function CustomerDetailClient({
                 </p>
               ) : null}
             </div>
+            {isAdmin ? (
+              <CustomerKvkkCard
+                customerId={customer.id}
+                customerName={customer.fullName}
+              />
+            ) : null}
           </div>
         </TabsContent>
 

@@ -41,6 +41,12 @@ export const serverEnvSchema = z.object({
   SMS_WEBHOOK_SECRET: z.string().min(16).optional(),
   OPEN_METEO_API_KEY: z.string().min(1).optional(),
   OPEN_METEO_BASE_URL: z.url().optional(),
+  MAINTENANCE_MODE: z.enum(["true", "false"]).default("false"),
+  NEXT_PUBLIC_APP_URL: z.url().optional(),
+  SENTRY_DSN: z.url().optional(),
+  ERROR_WEBHOOK_URL: z.url().optional(),
+  CRON_ALERT_EMAIL: z.email().optional(),
+  CRON_ALERT_WEBHOOK_URL: z.url().optional(),
 });
 
 export const storageEnvSchema = z.object({

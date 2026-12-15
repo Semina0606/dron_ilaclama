@@ -9,6 +9,14 @@ const NOINDEX_PREFIXES = [
   "/davet",
 ];
 const PROTECTED_PREFIXES = ["/dashboard", "/portal"];
+const MAINTENANCE_ALLOW_PREFIXES = [
+  "/bakim",
+  "/login",
+  "/dashboard",
+  "/api/auth",
+  "/api/health",
+  "/api/cron",
+];
 const SESSION_COOKIE_NAMES = [
   "__Secure-drotar.session_token",
   "drotar.session_token",
@@ -85,6 +93,17 @@ export function proxy(request: NextRequest) {
   const isProd = process.env.NODE_ENV === "production";
   const cspHeader = buildCsp(nonce, isProd);
   const { pathname, search } = request.nextUrl;
+
+  if (
+    process.env.MAINTENANCE_MODE === "true" &&
+    !matchesPrefix(pathname, MAINTENANCE_ALLOW_PREFIXES)
+  ) {
+    const maintenanceUrl = new URL("/bakim", request.url);
+    const maintResponse = NextResponse.redirect(maintenanceUrl);
+    maintResponse.headers.set("Cache-Control", "no-store");
+    maintResponse.headers.set("Retry-After", "600");
+    return applySecurityHeaders(maintResponse, cspHeader, requestId, pathname);
+  }
 
   if (matchesPrefix(pathname, PROTECTED_PREFIXES) && !hasSessionCookie(request)) {
     const loginUrl = new URL("/login", request.url);

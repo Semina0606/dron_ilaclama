@@ -85,6 +85,15 @@ export const deleteCustomerSchema = z.object({
   id: z.string().trim().min(1, "Müşteri kimliği zorunludur."),
 });
 
+export const anonymizeCustomerSchema = z.object({
+  id: z.string().trim().min(1, "Müşteri kimliği zorunludur."),
+  reason: z
+    .string()
+    .trim()
+    .min(5, "KVKK anonimleştirme nedeni en az 5 karakter olmalıdır.")
+    .max(300, "Neden en fazla 300 karakter olabilir."),
+});
+
 const decareStringSchema = z
   .string()
   .trim()

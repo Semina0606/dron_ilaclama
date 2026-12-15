@@ -35,6 +35,10 @@ export function getHomePathForRole(role: Role): "/dashboard" | "/portal" {
   return role === "CUSTOMER" ? "/portal" : "/dashboard";
 }
 
+export function isMaintenanceMode(): boolean {
+  return process.env.MAINTENANCE_MODE === "true";
+}
+
 export type CustomerIdResolver = (userId: string) => Promise<string | null>;
 
 let registeredCustomerIdResolver: CustomerIdResolver | null = null;
@@ -115,6 +119,12 @@ export async function requireUser(): Promise<SessionUser> {
   const user = await getCurrentUser();
   if (!user) {
     throw new AuthError("UNAUTHENTICATED");
+  }
+  if (isMaintenanceMode() && user.role !== "ADMIN") {
+    throw new AuthError(
+      "FORBIDDEN",
+      "Sistem şu anda planlı bakım modundadır. Lütfen daha sonra tekrar deneyin.",
+    );
   }
   return user;
 }

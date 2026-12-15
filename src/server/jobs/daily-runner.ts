@@ -6,6 +6,7 @@ import { runPaymentRemindersJob } from "@/server/jobs/payment-reminders.job";
 import { runWeatherAlertsJob } from "@/server/jobs/weather-alerts.job";
 import { runRecurringExpensesForDate } from "@/server/services/finance-advanced.service";
 import { logger } from "@/server/services/logger";
+import { notifyCronFailure } from "@/server/services/monitoring.service";
 
 export interface DailyCronJobDefinition {
   name: string;
@@ -112,6 +113,19 @@ export async function runDailyJobs(params: {
     },
     "Günlük cron görev paketi tamamlandı.",
   );
+
+  if (summary.failed > 0) {
+    const failedJobs = Object.entries(outcomes)
+      .filter(([, outcome]) => !outcome.ok)
+      .map(([name]) => name);
+    await notifyCronFailure({
+      date: summary.date,
+      failedJobs,
+      totalJobs: summary.totalJobs,
+      succeeded: summary.succeeded,
+      failed: summary.failed,
+    }).catch(() => undefined);
+  }
 
   return summary;
 }

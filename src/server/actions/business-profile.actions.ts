@@ -5,6 +5,7 @@ import { z } from "zod";
 import { maskPhoneTR } from "@/lib/format";
 import { updateBusinessProfileSchema } from "@/lib/validators/business-profile";
 import { AppError, safeAction, type ActionResult } from "@/server/action";
+import { AuthError, requireRole } from "@/server/dal/guards";
 import {
   updateBusinessProfileRecord,
   uploadBusinessLogo,
@@ -108,6 +109,17 @@ const uploadLogoHandler = safeAction({
 export async function uploadBusinessLogoAction(
   formData: FormData,
 ): Promise<ActionResult<{ logoFileId: string; logoUrl: string | null }>> {
+  try {
+    await requireRole(["ADMIN"]);
+  } catch (err) {
+    if (err instanceof AuthError) {
+      return { ok: false, error: { code: err.code, message: err.message } };
+    }
+    return {
+      ok: false,
+      error: { code: "UNAUTHENTICATED", message: "Oturum açmanız gerekiyor." },
+    };
+  }
   const file = formData.get("logo");
   if (!(file instanceof File)) {
     return {

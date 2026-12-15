@@ -43,6 +43,29 @@ function getResendClient(): { client: Resend; from: string } | null {
   return { client: new Resend(apiKey), from };
 }
 
+export async function sendSystemAlertEmail(params: {
+  to: string;
+  subject: string;
+  text: string;
+}): Promise<{ sent: boolean }> {
+  const mailer = getResendClient();
+  if (!mailer) {
+    logger.warn(
+      { event: "mail_skipped_no_api_key", template: "system_alert" },
+      "RESEND_API_KEY tanımlı olmadığı için sistem uyarı e-postası gönderilmedi.",
+    );
+    return { sent: false };
+  }
+
+  await mailer.client.emails.send({
+    from: mailer.from,
+    to: params.to,
+    subject: params.subject,
+    text: params.text,
+  });
+  return { sent: true };
+}
+
 export async function sendPasswordResetEmail(
   params: PasswordResetEmailParams,
 ): Promise<{ sent: boolean }> {
