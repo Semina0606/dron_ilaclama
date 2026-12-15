@@ -168,6 +168,7 @@ export interface BreadcrumbItem {
 
 const SUB_ROUTE_LABELS: Record<string, string> = {
   appointments: "Randevular",
+  plan: "Gün Planı",
   customers: "Müşteriler & Tarlalar",
   operations: "İlaçlama Operasyonları",
   finance: "Gelir & Gider",

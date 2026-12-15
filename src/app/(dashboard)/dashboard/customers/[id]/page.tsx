@@ -7,6 +7,7 @@ import { getCustomerDetail } from "@/server/services/customer.service";
 import { getCustomerStatement } from "@/server/services/finance-reports.service";
 import { listCustomerOperationsSummary } from "@/server/services/operation-query.service";
 import { listCustomerPriceOverrides } from "@/server/services/pricing.service";
+import { getFieldSprayHistory } from "@/server/services/spray-log.service";
 
 export const metadata: Metadata = {
   title: "Müşteri Detayı",
@@ -26,10 +27,16 @@ export default async function CustomerDetailPage({
   }
 
   const isAdmin = user.role === "ADMIN";
-  const [operations, priceOverrides, statement] = await Promise.all([
+  const todayStr = getIstanbulTodayString();
+  const [operations, priceOverrides, statement, fieldHistories] = await Promise.all([
     listCustomerOperationsSummary(id, isAdmin),
     isAdmin ? listCustomerPriceOverrides(id) : Promise.resolve([]),
     isAdmin ? getCustomerStatement(id) : Promise.resolve(null),
+    Promise.all(
+      customer.fields.map((f) =>
+        getFieldSprayHistory(f.id, user, { referenceDateStr: todayStr }),
+      ),
+    ),
   ]);
 
   return (
@@ -39,7 +46,8 @@ export default async function CustomerDetailPage({
       operations={operations}
       priceOverrides={priceOverrides}
       statement={statement}
-      todayStr={getIstanbulTodayString()}
+      fieldHistories={fieldHistories}
+      todayStr={todayStr}
     />
   );
 }

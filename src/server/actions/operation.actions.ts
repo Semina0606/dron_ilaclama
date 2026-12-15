@@ -241,6 +241,7 @@ const MAX_PHOTO_BYTES = 5 * 1024 * 1024;
 
 const uploadPhotoSchema = z.object({
   operationId: z.string().trim().min(1, "Operasyon kimliği zorunludur."),
+  tag: z.enum(["BEFORE", "AFTER"]).optional().nullable(),
   bytes: z
     .instanceof(Buffer)
     .refine((buf) => buf.byteLength > 0, "Fotoğraf dosyası boş olamaz.")
@@ -258,6 +259,7 @@ const uploadOperationPhotoHandler = safeAction({
     const photo = await uploadOperationPhotoRecord({
       operationId: input.operationId,
       buffer: input.bytes,
+      tag: input.tag ?? null,
       actor: user,
     });
 
@@ -265,10 +267,11 @@ const uploadOperationPhotoHandler = safeAction({
       action: "OPERATION_PHOTO_UPLOADED",
       entity: "SprayingOperation",
       entityId: input.operationId,
-      newData: { fileAssetId: photo.id, mime: photo.mime },
+      newData: { fileAssetId: photo.id, mime: photo.mime, tag: photo.tag },
     });
 
     revalidatePath("/dashboard/operations");
+    revalidatePath("/portal");
     return photo;
   },
 });
@@ -278,6 +281,9 @@ export async function uploadOperationPhotoAction(
 ): Promise<ActionResult<OperationPhotoDTO>> {
   const operationId = formData.get("operationId");
   const file = formData.get("photo");
+  const rawTag = formData.get("tag");
+  const tag =
+    rawTag === "BEFORE" || rawTag === "AFTER" ? rawTag : null;
   if (typeof operationId !== "string" || !operationId.trim()) {
     return {
       ok: false,
@@ -294,7 +300,7 @@ export async function uploadOperationPhotoAction(
     };
   }
   const bytes = Buffer.from(await file.arrayBuffer());
-  return uploadOperationPhotoHandler({ operationId, bytes });
+  return uploadOperationPhotoHandler({ operationId, tag, bytes });
 }
 
 const getPhotosSchema = z.object({

@@ -8,6 +8,7 @@ import {
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
+  ClipboardList,
   Crosshair,
   Edit3,
   FileText,
@@ -16,6 +17,7 @@ import {
   XCircle,
 } from "lucide-react";
 import { toast } from "sonner";
+import { CompleteOperationSheet } from "@/components/operations/complete-operation-sheet";
 import { OperationCancelDialog } from "@/components/operations/operation-cancel-dialog";
 import {
   CHEMICAL_SUPPLIER_LABELS,
@@ -23,7 +25,7 @@ import {
   OPERATION_STATUS_BADGE,
 } from "@/components/operations/operation-status-helpers";
 import { OperatorFieldDialog } from "@/components/operations/operator-field-dialog";
-import { ConfirmDialog } from "@/components/shared/confirm-dialog";
+import { SprayLogSheet } from "@/components/operations/spray-log-sheet";
 import { EmptyState } from "@/components/shared/empty-state";
 import { MoneyText } from "@/components/shared/money-text";
 import { StatusBadge } from "@/components/shared/status-badge";
@@ -37,11 +39,12 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { formatDateTR, formatDecareTR } from "@/lib/date";
-import { PRICING_MODEL_LABELS } from "@/lib/pricing";
 import {
-  completeOperationAction,
-  startOperationAction,
-} from "@/server/actions/operation.actions";
+  resolveCropFollowUpDays,
+  type CropFollowUpTemplate,
+} from "@/lib/day-plan-utils";
+import { PRICING_MODEL_LABELS } from "@/lib/pricing";
+import { startOperationAction } from "@/server/actions/operation.actions";
 import type { Role } from "@/server/dal/guards";
 import type {
   OperationCustomerOption,
@@ -57,6 +60,7 @@ export interface OperationsListSectionProps {
   listData: OperationListResult;
   customers: OperationCustomerOption[];
   operators: OperationOperatorOption[];
+  cropTemplates?: CropFollowUpTemplate[];
   userRole: Role;
   filters: {
     customerId: string;
@@ -75,6 +79,7 @@ export function OperationsListSection({
   listData,
   customers,
   operators,
+  cropTemplates = [],
   userRole,
   filters,
   onUpdateQuery,
@@ -84,10 +89,11 @@ export function OperationsListSection({
 }: OperationsListSectionProps) {
   const isAdmin = userRole === "ADMIN";
   const [fieldTarget, setFieldTarget] = useState<OperationDTO | null>(null);
+  const [sprayLogTarget, setSprayLogTarget] = useState<OperationDTO | null>(null);
   const [completeTarget, setCompleteTarget] = useState<OperationDTO | null>(null);
   const [cancelTarget, setCancelTarget] = useState<OperationDTO | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
-  const [isPending, startTransition] = useTransition();
+  const [, startTransition] = useTransition();
 
   function handleStart(op: OperationDTO) {
     setBusyId(op.id);
@@ -99,20 +105,6 @@ export function OperationsListSection({
         return;
       }
       toast.success("Operasyon başlatıldı.");
-      onRefresh();
-    });
-  }
-
-  function handleConfirmComplete() {
-    if (!completeTarget) return;
-    startTransition(async () => {
-      const res = await completeOperationAction({ id: completeTarget.id });
-      if (!res.ok) {
-        toast.error(res.error.message);
-        return;
-      }
-      toast.success("Operasyon tamamlandı olarak işaretlendi.");
-      setCompleteTarget(null);
       onRefresh();
     });
   }
@@ -304,6 +296,10 @@ export function OperationsListSection({
                           <Camera className="size-4" aria-hidden="true" />
                           <span>Saha Bilgileri & Fotoğraflar</span>
                         </DropdownMenuItem>
+                        <DropdownMenuItem onClick={() => setSprayLogTarget(op)}>
+                          <ClipboardList className="size-4" aria-hidden="true" />
+                          <span>İlaçlama Kayıt Defteri</span>
+                        </DropdownMenuItem>
                         {isAdmin && canMutate ? (
                           <DropdownMenuItem onClick={() => onEditOperation(op)}>
                             <Edit3 className="size-4" aria-hidden="true" />
@@ -388,19 +384,20 @@ export function OperationsListSection({
         onSaved={onRefresh}
       />
 
-      <ConfirmDialog
-        open={Boolean(completeTarget)}
-        onOpenChange={(open) => !open && setCompleteTarget(null)}
-        title="Operasyonu Tamamlandı İşaretle"
-        description={
+      <SprayLogSheet
+        operation={sprayLogTarget}
+        onOpenChange={(open) => !open && setSprayLogTarget(null)}
+      />
+
+      <CompleteOperationSheet
+        operation={completeTarget}
+        suggestedFollowUpDays={
           completeTarget
-            ? `${completeTarget.customerName} — ${completeTarget.fieldName} operasyonu tamamlandı olarak işaretlenecektir. Tamamlanan operasyonlarda fiyat ve miktar kilitlenir.`
-            : ""
+            ? resolveCropFollowUpDays(completeTarget.fieldCropType, cropTemplates)
+            : null
         }
-        confirmLabel="Evet, Tamamlandı"
-        variant="default"
-        loading={isPending}
-        onConfirm={handleConfirmComplete}
+        onOpenChange={(open) => !open && setCompleteTarget(null)}
+        onCompleted={onRefresh}
       />
 
       <OperationCancelDialog

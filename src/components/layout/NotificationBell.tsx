@@ -81,6 +81,13 @@ function TypeIcon({ type }: { type: InAppNotificationDTO["type"] }) {
           aria-hidden="true"
         />
       );
+    case "FOLLOW_UP_DUE":
+      return (
+        <CalendarClock
+          className="size-4 shrink-0 text-[var(--accent-ink)]"
+          aria-hidden="true"
+        />
+      );
     case "SMS_ERROR":
       return (
         <Smartphone

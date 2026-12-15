@@ -112,6 +112,7 @@ enum MessageTemplateKey {
   APPOINTMENT_REMINDER
   APPOINTMENT_POSTPONED_WEATHER
   OPERATION_COMPLETED
+  FOLLOW_UP_SUGGESTION
 }
 
 enum InAppNotificationType {
@@ -122,8 +123,15 @@ enum InAppNotificationType {
   LOW_STOCK
   MAINTENANCE_DUE
   WEATHER_ALERT
+  FOLLOW_UP_DUE
   SMS_ERROR
   SYSTEM
+}
+
+enum FollowUpStatus {
+  OPEN
+  DONE
+  DISMISSED
 }
 
 enum DroneStatus {
@@ -173,6 +181,9 @@ model User {
   inAppNotifications       InAppNotification[]
   maintenanceLogs          MaintenanceLog[]    @relation("MaintenanceLogCreator")
   stockMovements           StockMovement[]     @relation("StockMovementCreator")
+  dayPlans                 DayPlan[]           @relation("DayPlanOperator")
+  createdSprayLogs         SprayLog[]          @relation("SprayLogCreator")
+  createdFollowUps         FollowUp[]          @relation("FollowUpCreator")
 
   @@index([role])
   @@index([isActive])
@@ -276,6 +287,7 @@ model FileAsset {
   storageKey      String           @unique
   mime            String
   size            Int
+  tag             String?
   uploadedById    String
   createdAt       DateTime         @default(now())
   updatedAt       DateTime         @updatedAt
@@ -308,6 +320,10 @@ model BusinessProfile {
   weatherWindSafeMax    Decimal    @default(12) @db.Decimal(5, 2)
   weatherWindCautionMax Decimal    @default(18) @db.Decimal(5, 2)
   weatherPrecipProbMax  Int        @default(30)
+  seasonStartDate       DateTime?  @db.Date
+  seasonEndDate         DateTime?  @db.Date
+  dailyMaxHours         Decimal    @default(8) @db.Decimal(5, 2)
+  followUpCropTemplates Json?
   createdAt             DateTime   @default(now())
   updatedAt             DateTime   @updatedAt
 }
@@ -336,6 +352,8 @@ model Customer {
   receivables    Receivable[]
   transactions   Transaction[]
   notificationLogs NotificationLog[]
+  feedbacks      CustomerFeedback[]
+  followUps      FollowUp[]
 
   @@index([deletedAt])
   @@index([fullName])
@@ -375,6 +393,7 @@ model Field {
   appointments          Appointment[]
   quotes                Quote[]
   operations            SprayingOperation[]
+  followUps             FollowUp[]
 
   @@index([customerId])
   @@index([deletedAt])
@@ -403,6 +422,7 @@ model Appointment {
   updatedAt       DateTime            @updatedAt
   operation        SprayingOperation?
   notificationLogs NotificationLog[]
+  dayPlanStop      DayPlanStop?
 
   @@index([date])
   @@index([status])
@@ -536,6 +556,10 @@ model SprayingOperation {
   updatedAt          DateTime         @updatedAt
   receivable         Receivable?
   stockMovements     StockMovement[]
+  sprayLogs          SprayLog[]
+  feedback           CustomerFeedback?
+  followUps          FollowUp[]
+  dayPlanStop        DayPlanStop?
 
   @@index([customerId])
   @@index([operationDate])
@@ -860,4 +884,101 @@ model StockMovement {
   @@index([operationId])
   @@index([type])
   @@index([createdAt])
+}
+
+model SprayLog {
+  id             String            @id @default(cuid())
+  operationId    String
+  operation      SprayingOperation @relation(fields: [operationId], references: [id], onDelete: Cascade)
+  productName    String
+  registrationNo String?
+  dosePerDecare  Decimal           @db.Decimal(10, 3)
+  waterPerDecare Decimal           @db.Decimal(10, 2)
+  targetPest     String?
+  windKmh        Decimal?          @db.Decimal(5, 2)
+  tempC          Decimal?          @db.Decimal(5, 2)
+  preHarvestDays Int?
+  notes          String?
+  createdById    String?
+  createdBy      User?             @relation("SprayLogCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  createdAt      DateTime          @default(now())
+  updatedAt      DateTime          @updatedAt
+
+  @@index([operationId])
+  @@index([createdAt])
+}
+
+model CustomerFeedback {
+  id          String            @id @default(cuid())
+  operationId String            @unique
+  operation   SprayingOperation @relation(fields: [operationId], references: [id], onDelete: Cascade)
+  customerId  String
+  customer    Customer          @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  rating      Int
+  comment     String?
+  createdAt   DateTime          @default(now())
+  updatedAt   DateTime          @updatedAt
+
+  @@index([customerId])
+  @@index([rating])
+}
+
+model FollowUp {
+  id                 String             @id @default(cuid())
+  fieldId            String
+  field              Field              @relation(fields: [fieldId], references: [id], onDelete: Restrict)
+  customerId         String
+  customer           Customer           @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  operationId        String?
+  operation          SprayingOperation? @relation(fields: [operationId], references: [id], onDelete: SetNull)
+  dueDate            DateTime           @db.Date
+  reason             String
+  status             FollowUpStatus     @default(OPEN)
+  notifiedAt         DateTime?
+  customerNotifiedAt DateTime?
+  notes              String?
+  createdById        String?
+  createdBy          User?              @relation("FollowUpCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  createdAt          DateTime           @default(now())
+  updatedAt          DateTime           @updatedAt
+
+  @@index([fieldId])
+  @@index([customerId])
+  @@index([operationId])
+  @@index([dueDate, status])
+  @@index([status])
+}
+
+model DayPlan {
+  id         String        @id @default(cuid())
+  date       DateTime      @db.Date
+  operatorId String
+  operator   User          @relation("DayPlanOperator", fields: [operatorId], references: [id], onDelete: Restrict)
+  notes      String?
+  createdAt  DateTime      @default(now())
+  updatedAt  DateTime      @updatedAt
+  stops      DayPlanStop[]
+
+  @@unique([date, operatorId])
+  @@index([date])
+  @@index([operatorId])
+}
+
+model DayPlanStop {
+  id             String             @id @default(cuid())
+  dayPlanId      String
+  dayPlan        DayPlan            @relation(fields: [dayPlanId], references: [id], onDelete: Cascade)
+  appointmentId  String?            @unique
+  appointment    Appointment?       @relation(fields: [appointmentId], references: [id], onDelete: SetNull)
+  operationId    String?            @unique
+  operation      SprayingOperation? @relation(fields: [operationId], references: [id], onDelete: SetNull)
+  sortOrder      Int
+  estimatedHours Decimal?           @db.Decimal(6, 2)
+  notes          String?
+  createdAt      DateTime           @default(now())
+  updatedAt      DateTime           @updatedAt
+
+  @@index([dayPlanId, sortOrder])
+  @@index([appointmentId])
+  @@index([operationId])
 }

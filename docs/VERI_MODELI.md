@@ -15,8 +15,8 @@ Drone/Battery ─ MaintenanceLog   ChemicalStock 1─N StockMovement   DayPlan 1
 |---|---|---|
 | 1 | `AuditLog` | userId?, action, entity, entityId, oldData, newData, ip |
 | 1 | `RateLimit` | key unique, count, resetAt |
-| 1 | `BusinessProfile` (tek satır) | singletonKey unique, companyName, phone, address, iban, logoFileId?, smsSignature, dailyCapacity, slotCapacity, closedDays[], cancelCutoffHours, defaultLat?, defaultLng?, defaultLocationName, weatherWindSafeMax (12), weatherWindCautionMax (18), weatherPrecipProbMax (30) |
-| 1 | `FileAsset` | ownerType, ownerId, storageKey unique, mime, size, uploadedById, deletedAt? |
+| 1 | `BusinessProfile` (tek satır) | singletonKey unique, companyName, phone, address, iban, logoFileId?, smsSignature, dailyCapacity, slotCapacity, closedDays[], cancelCutoffHours, defaultLat?, defaultLng?, defaultLocationName, weatherWindSafeMax (12), weatherWindCautionMax (18), weatherPrecipProbMax (30), seasonStartDate? `@db.Date`, seasonEndDate? `@db.Date`, dailyMaxHours (8), followUpCropTemplates? Json |
+| 1 | `FileAsset` | ownerType, ownerId, storageKey unique, mime, size, tag? (`BEFORE\|AFTER`), uploadedById, deletedAt? |
 | 2 | `User` · `Session` · `Account` · `Verification` · `TwoFactor` (Better Auth) | User: email unique, name, emailVerified, image?, role (`ADMIN\|OPERATOR\|CUSTOMER`), mustChangePassword, isActive, twoFactorEnabled; Session: token unique, expiresAt, userId, ipAddress?, userAgent?; Account: providerId, accountId, password?, userId; Verification: identifier, value, expiresAt; TwoFactor: userId unique, secret, backupCodes |
 | 4 | `Customer` | userId? unique, fullName, phone, email?, region, tags[], notes, reminderOptOut, consentAt?, deletedAt? |
 | 4 | `CustomerPortalInvite` | customerId, email, tokenHash unique, expiresAt, usedAt?, createdById? |
@@ -32,17 +32,17 @@ Drone/Battery ─ MaintenanceLog   ChemicalStock 1─N StockMovement   DayPlan 1
 | 6 | `Allocation` | transactionId, receivableId, amount>0, reversedAt?, reversalTransactionId? |
 | 6 | `RecurringExpense` | title, category, amount>0, method, dayOfMonth (1-28), startsOn `@db.Date`, endsOn? `@db.Date`, lastRunOn? `@db.Date`, isActive, description, createdById?, deletedAt? |
 | 6 | `PeriodLock` | month unique (`yyyy-MM`), lockedById, lockedAt, note?, unlockedById?, unlockedAt?, unlockReason? |
-| 7 | `MessageTemplate` | key (`PAYMENT_DUE_SOON\|PAYMENT_DUE_TODAY\|PAYMENT_OVERDUE\|APPOINTMENT_APPROVED\|APPOINTMENT_REMINDER\|APPOINTMENT_POSTPONED_WEATHER\|OPERATION_COMPLETED`), channel (`SMS\|EMAIL\|WHATSAPP_LINK`), subject?, body, active (`@@unique([key, channel])`) |
+| 7 | `MessageTemplate` | key (`PAYMENT_DUE_SOON\|PAYMENT_DUE_TODAY\|PAYMENT_OVERDUE\|APPOINTMENT_APPROVED\|APPOINTMENT_REMINDER\|APPOINTMENT_POSTPONED_WEATHER\|OPERATION_COMPLETED\|FOLLOW_UP_SUGGESTION`), channel (`SMS\|EMAIL\|WHATSAPP_LINK`), subject?, body, active (`@@unique([key, channel])`) |
 | 7 | `ReminderSettings` (tek satır) | singletonKey unique, paymentDaysBefore (3), paymentOnDueDay, paymentDaysAfter (3), appointmentDaysBefore (1), smsEnabled, emailEnabled, quietHourStart (9), quietHourEnd (20), consecutiveFailureThreshold (3), minSmsBalanceWarning (100) |
 | 7 | `NotificationLog` | customerId?, receivableId?, appointmentId?, channel, template, recipientMasked, messagePreview, status (`SENT\|FAILED\|SKIPPED`), providerRef?, deliveryStatus?, attempts, error?, sentAt?, **dedupeKey unique** |
-| 7 | `InAppNotification` | userId?, type (`APPOINTMENT_REQUEST\|APPOINTMENT_STATUS\|PAYMENT_OVERDUE\|CHECK_DUE\|LOW_STOCK\|MAINTENANCE_DUE\|WEATHER_ALERT\|SMS_ERROR\|SYSTEM`), title, body, href, dedupeKey? unique, readAt? |
+| 7 | `InAppNotification` | userId?, type (`APPOINTMENT_REQUEST\|APPOINTMENT_STATUS\|PAYMENT_OVERDUE\|CHECK_DUE\|LOW_STOCK\|MAINTENANCE_DUE\|WEATHER_ALERT\|FOLLOW_UP_DUE\|SMS_ERROR\|SYSTEM`), title, body, href, dedupeKey? unique, readAt? |
 | 8 | `Drone` · `Battery` · `MaintenanceLog` | Drone: name, model, serialNo unique, totalFlightHours, lastMaintenanceAt? `@db.Date`, nextMaintenanceHours, maintenanceWarnBeforeHours, status (`ACTIVE\|MAINTENANCE\|RETIRED`), pilotLicenseExpiry? `@db.Date`, insuranceExpiry? `@db.Date`, notes?, deletedAt?; Battery: code unique, droneId?, cycleCount, maxCycles, healthPercent, status (`ACTIVE\|MAINTENANCE\|RETIRED`), lastCheckedAt? `@db.Date`, notes?, deletedAt?; MaintenanceLog: droneId?, batteryId?, performedAt `@db.Date`, type, flightHoursAtService?, nextMaintenanceHours?, cost?, description, createdById? |
 | 8 | `ChemicalStock` · `StockMovement` | ChemicalStock: name, unit (`LITER\|KILOGRAM`), currentQuantity, criticalThreshold, unitCost, notes?, deletedAt?; StockMovement: chemicalStockId, type (`IN\|OUT\|ADJUST`), quantity, balanceAfter, operationId?, reversesMovementId? unique, reason, createdById? |
 | 8 | `WeatherCache` | gridKey unique, lat, lng, fetchedAt, payload Json |
-| 9 | `SprayLog` | operationId, productName, registrationNo?, dosePerDecare, waterPerDecare, targetPest?, windKmh?, tempC?, preHarvestDays? |
-| 9 | `FollowUp` | fieldId, dueDate, reason, status `OPEN/DONE/DISMISSED` |
-| 9 | `DayPlan` · `DayPlanStop` | date, operatorId, sıralı randevu/operasyon |
-| 9 | `CustomerFeedback` | operationId unique, rating 1–5, comment? |
+| 9 | `SprayLog` | operationId, productName, registrationNo?, dosePerDecare, waterPerDecare, targetPest?, windKmh?, tempC?, preHarvestDays?, notes?, createdById? |
+| 9 | `FollowUp` | fieldId, customerId, operationId?, dueDate `@db.Date`, reason, status (`OPEN\|DONE\|DISMISSED`), notifiedAt?, customerNotifiedAt?, notes?, createdById? |
+| 9 | `DayPlan` · `DayPlanStop` | DayPlan: date `@db.Date`, operatorId, notes? (`@@unique([date, operatorId])`); DayPlanStop: dayPlanId, appointmentId? unique, operationId? unique, sortOrder, estimatedHours?, notes? |
+| 9 | `CustomerFeedback` | operationId unique, customerId, rating 1–5, comment? |
 
 ## Türetilen (SAKLANMAYAN) değerler
 Alacak kalanı, OVERDUE, müşteri bakiyesi/avans, mevcut stok (hareketlerden), kâr/marj, yaşlandırma dilimleri.

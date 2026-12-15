@@ -59,6 +59,7 @@ function OperatorFieldDialogInner({
   const [fieldErrors, setFieldErrors] = useState<Record<string, string[]>>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [photos, setPhotos] = useState<OperationPhotoDTO[]>([]);
+  const [photoTag, setPhotoTag] = useState<"BEFORE" | "AFTER">("AFTER");
   const [loadingPhotos, setLoadingPhotos] = useState(true);
   const [isSaving, startSaving] = useTransition();
   const [isUploading, startUploading] = useTransition();
@@ -113,6 +114,7 @@ function OperatorFieldDialogInner({
     startUploading(async () => {
       const fd = new FormData();
       fd.set("operationId", operation.id);
+      fd.set("tag", photoTag);
       fd.set("photo", file);
 
       const res = await uploadOperationPhotoAction(fd);
@@ -232,23 +234,41 @@ function OperatorFieldDialogInner({
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[var(--text)]">
                 <Camera className="size-4" aria-hidden="true" />
-                Saha Fotoğrafları ({photos.length})
+                Saha Fotoğrafları ({photos.length}/6)
               </span>
-              <label className="inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--surface)] px-3 text-xs font-semibold text-[var(--text)] hover:bg-[var(--primary-soft)] hover:text-[var(--primary-ink)]">
-                {isUploading ? (
-                  <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
-                ) : (
-                  <Upload className="size-3.5" aria-hidden="true" />
-                )}
-                <span>Fotoğraf Ekle</span>
-                <input
-                  type="file"
-                  accept="image/jpeg,image/png,image/webp"
-                  className="sr-only"
-                  disabled={isUploading}
-                  onChange={handlePhotoUpload}
-                />
-              </label>
+              <div className="flex items-center gap-1.5">
+                <Button
+                  type="button"
+                  size="sm"
+                  variant={photoTag === "BEFORE" ? "default" : "outline"}
+                  onClick={() => setPhotoTag("BEFORE")}
+                >
+                  Önce
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant={photoTag === "AFTER" ? "default" : "outline"}
+                  onClick={() => setPhotoTag("AFTER")}
+                >
+                  Sonra
+                </Button>
+                <label className="inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--surface)] px-3 text-xs font-semibold text-[var(--text)] hover:bg-[var(--primary-soft)] hover:text-[var(--primary-ink)]">
+                  {isUploading ? (
+                    <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
+                  ) : (
+                    <Upload className="size-3.5" aria-hidden="true" />
+                  )}
+                  <span>Fotoğraf Ekle</span>
+                  <input
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    className="sr-only"
+                    disabled={isUploading || photos.length >= 6}
+                    onChange={handlePhotoUpload}
+                  />
+                </label>
+              </div>
             </div>
             <p className="text-[11px] text-[var(--text-muted)]">
               JPEG, PNG veya WebP · en fazla 5 MB · GPS/EXIF verisi otomatik silinir.
@@ -263,7 +283,12 @@ function OperatorFieldDialogInner({
                     className="flex items-center justify-between rounded-[8px] bg-[var(--surface)] px-2.5 py-1.5 text-xs"
                   >
                     <span className="font-medium text-[var(--text)]">
-                      Fotoğraf #{photos.length - idx} ({photo.mime})
+                      {photo.tag === "BEFORE"
+                        ? "Önce"
+                        : photo.tag === "AFTER"
+                          ? "Sonra"
+                          : "Fotoğraf"}{" "}
+                      #{photos.length - idx} ({photo.mime})
                     </span>
                     <a
                       href={photo.url}

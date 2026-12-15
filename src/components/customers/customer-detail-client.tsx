@@ -21,6 +21,7 @@ import { CustomerFormDialog } from "@/components/customers/customer-form-dialog"
 import { CustomerPriceOverridesSection } from "@/components/customers/customer-price-overrides-section";
 import { CustomerStatementSection } from "@/components/customers/customer-statement-section";
 import { FieldFormDialog } from "@/components/customers/field-form-dialog";
+import { FieldSprayTimelineSection } from "@/components/customers/field-spray-timeline-section";
 import { PortalInviteDialog } from "@/components/customers/portal-invite-dialog";
 import { OPERATION_STATUS_BADGE } from "@/components/operations/operation-status-helpers";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
@@ -46,6 +47,7 @@ import type {
 import type { CustomerStatementDTO } from "@/server/services/finance-reports.service";
 import type { OperationDTO } from "@/server/services/operation-types";
 import type { CustomerPriceOverrideDTO } from "@/server/services/pricing.service";
+import type { FieldSprayHistoryDTO } from "@/server/services/spray-log.service";
 
 function buildMapUrl(field: FieldDTO): string | null {
   if (field.lat && field.lng) {
@@ -76,6 +78,7 @@ export function CustomerDetailClient({
   operations,
   priceOverrides,
   statement,
+  fieldHistories,
   todayStr,
 }: {
   customer: CustomerDetailDTO;
@@ -83,6 +86,7 @@ export function CustomerDetailClient({
   operations: OperationDTO[];
   priceOverrides: CustomerPriceOverrideDTO[];
   statement: CustomerStatementDTO | null;
+  fieldHistories: FieldSprayHistoryDTO[];
   todayStr: string;
 }) {
   const isAdmin = userRole === "ADMIN";
@@ -257,9 +261,11 @@ export function CustomerDetailClient({
               }}
             />
           ) : (
+            <div className="space-y-5">
             <div className="grid gap-4 md:grid-cols-2">
               {customer.fields.map((field) => {
                 const mapUrl = buildMapUrl(field);
+                const fieldHistory = fieldHistories.find((h) => h.fieldId === field.id);
                 return (
                   <article
                     key={field.id}
@@ -328,9 +334,22 @@ export function CustomerDetailClient({
                         <span>Hassas Komşu Uyarısı: {field.sensitiveNeighborNote}</span>
                       </div>
                     ) : null}
+
+                    {fieldHistory?.preHarvestAlert ? (
+                      <div className="flex items-start gap-2 rounded-[12px] bg-[var(--info-soft)] px-3 py-2.5 text-xs font-semibold text-[var(--info-ink)]">
+                        <CalendarClock className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+                        <span>
+                          Hasat Öncesi Bekleme: {fieldHistory.preHarvestAlert.productName} (
+                          {fieldHistory.preHarvestAlert.remainingDays} gün kaldı ·{" "}
+                          {formatDateTR(fieldHistory.preHarvestAlert.safeAfterDate)})
+                        </span>
+                      </div>
+                    ) : null}
                   </article>
                 );
               })}
+            </div>
+            <FieldSprayTimelineSection histories={fieldHistories} />
             </div>
           )}
         </TabsContent>

@@ -353,20 +353,43 @@ export async function startOperationRecord(
   return { id: existing.id, previousStatus: existing.status };
 }
 
+export const MAX_OPERATION_PHOTOS = 6;
+
 export async function completeOperationRecord(
   id: string,
   actor: SessionUser,
+  options?: {
+    sprayLog?: {
+      productName: string;
+      registrationNo: string | null;
+      dosePerDecare: string;
+      waterPerDecare: string;
+      targetPest: string | null;
+      windKmh: string | null;
+      tempC: string | null;
+      preHarvestDays: number | null;
+      notes: string | null;
+    } | null;
+    followUp?: {
+      dueDate: string;
+      reason: string;
+    } | null;
+  },
 ): Promise<{
   id: string;
   customerId: string;
+  fieldId: string;
   previousStatus: OperationStatusValue;
   receivableId: string | null;
+  sprayLogId: string | null;
+  followUpId: string | null;
 }> {
   const existing = await db.sprayingOperation.findFirst({
     where: { id, deletedAt: null },
     select: {
       id: true,
       customerId: true,
+      fieldId: true,
       operatorId: true,
       droneId: true,
       droneHoursApplied: true,
@@ -389,6 +412,8 @@ export async function completeOperationRecord(
   }
 
   let receivableId: string | null = null;
+  let sprayLogId: string | null = null;
+  let followUpId: string | null = null;
   await db.$transaction(async (tx) => {
     const applyDroneHours = Boolean(existing.droneId && !existing.droneHoursApplied);
     await tx.sprayingOperation.update({
@@ -397,6 +422,12 @@ export async function completeOperationRecord(
         status: "COMPLETED",
         completedAt: new Date(),
         ...(applyDroneHours ? { droneHoursApplied: true } : {}),
+        ...(options?.sprayLog?.windKmh
+          ? { weatherWindKmh: new Prisma.Decimal(options.sprayLog.windKmh) }
+          : {}),
+        ...(options?.sprayLog?.tempC
+          ? { weatherTempC: new Prisma.Decimal(options.sprayLog.tempC) }
+          : {}),
       },
     });
     if (applyDroneHours && existing.droneId) {
@@ -420,13 +451,56 @@ export async function completeOperationRecord(
       operationDate: existing.operationDate,
     });
     receivableId = rec?.id ?? null;
+
+    if (options?.sprayLog) {
+      const log = await tx.sprayLog.create({
+        data: {
+          operationId: existing.id,
+          productName: options.sprayLog.productName,
+          registrationNo: options.sprayLog.registrationNo,
+          dosePerDecare: new Prisma.Decimal(options.sprayLog.dosePerDecare),
+          waterPerDecare: new Prisma.Decimal(options.sprayLog.waterPerDecare),
+          targetPest: options.sprayLog.targetPest,
+          windKmh: options.sprayLog.windKmh
+            ? new Prisma.Decimal(options.sprayLog.windKmh)
+            : null,
+          tempC: options.sprayLog.tempC
+            ? new Prisma.Decimal(options.sprayLog.tempC)
+            : null,
+          preHarvestDays: options.sprayLog.preHarvestDays,
+          notes: options.sprayLog.notes,
+          createdById: actor.id,
+        },
+        select: { id: true },
+      });
+      sprayLogId = log.id;
+    }
+
+    if (options?.followUp) {
+      const fu = await tx.followUp.create({
+        data: {
+          fieldId: existing.fieldId,
+          customerId: existing.customerId,
+          operationId: existing.id,
+          dueDate: parseDateOnly(options.followUp.dueDate),
+          reason: options.followUp.reason,
+          status: "OPEN",
+          createdById: actor.id,
+        },
+        select: { id: true },
+      });
+      followUpId = fu.id;
+    }
   });
 
   return {
     id: existing.id,
     customerId: existing.customerId,
+    fieldId: existing.fieldId,
     previousStatus: existing.status,
     receivableId,
+    sprayLogId,
+    followUpId,
   };
 }
 
@@ -487,6 +561,7 @@ export async function uploadOperationPhotoRecord(params: {
   operationId: string;
   buffer: Buffer;
   actor: SessionUser;
+  tag?: "BEFORE" | "AFTER" | null;
 }): Promise<OperationPhotoDTO> {
   const op = await db.sprayingOperation.findFirst({
     where: { id: params.operationId, deletedAt: null },
@@ -495,11 +570,26 @@ export async function uploadOperationPhotoRecord(params: {
   if (!op) throw new AppError("NOT_FOUND", "Operasyon kaydı bulunamadı.");
   assertOperationActorAccess(op, params.actor);
 
+  const existingCount = await db.fileAsset.count({
+    where: {
+      ownerType: OPERATION_PHOTO_OWNER_TYPE,
+      ownerId: op.id,
+      deletedAt: null,
+    },
+  });
+  if (existingCount >= MAX_OPERATION_PHOTOS) {
+    throw new AppError(
+      "VALIDATION",
+      `Bir operasyona en fazla ${MAX_OPERATION_PHOTOS} fotoğraf eklenebilir.`,
+    );
+  }
+
   const asset = await uploadPrivateFile({
     buffer: params.buffer,
     ownerType: OPERATION_PHOTO_OWNER_TYPE,
     ownerId: op.id,
     uploadedById: params.actor.id,
+    tag: params.tag ?? null,
   });
 
   const signed = await getSignedFileUrl({
@@ -508,10 +598,14 @@ export async function uploadOperationPhotoRecord(params: {
     canAccess: () => true,
   });
 
+  const normalizedTag =
+    asset.tag === "BEFORE" || asset.tag === "AFTER" ? asset.tag : null;
+
   return {
     id: asset.id,
     url: signed.url,
     mime: asset.mime,
+    tag: normalizedTag,
     createdAt: asset.createdAt.toISOString(),
   };
 }

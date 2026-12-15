@@ -7,6 +7,7 @@ import {
 } from "@/server/services/operation-query.service";
 import type { OperationStatusValue } from "@/server/services/operation-types";
 import { listQuotes } from "@/server/services/quote-query.service";
+import { getSeasonSettings } from "@/server/services/season-followup.service";
 
 export const metadata: Metadata = {
   title: "İlaçlama Operasyonları",
@@ -60,7 +61,7 @@ export default async function OperationsPage({
   const openNewOnLoad = isAdmin && pickStr(sp.new) === "1";
   const initialAppointmentId = isAdmin ? pickStr(sp.appointmentId) || null : null;
 
-  const [listData, formOptions, quotesData] = await Promise.all([
+  const [listData, formOptions, quotesData, seasonSettings] = await Promise.all([
     listOperations({
       actor: user,
       page,
@@ -72,6 +73,7 @@ export default async function OperationsPage({
     }),
     getOperationFormOptions(user),
     isAdmin ? listQuotes({ page: 1, pageSize: 30 }) : Promise.resolve(null),
+    getSeasonSettings(),
   ]);
 
   return (
@@ -80,6 +82,7 @@ export default async function OperationsPage({
       listData={listData}
       quotesData={quotesData}
       formOptions={formOptions}
+      cropTemplates={seasonSettings.followUpCropTemplates}
       initialTab={initialTab}
       openNewOnLoad={openNewOnLoad}
       initialAppointmentId={initialAppointmentId}

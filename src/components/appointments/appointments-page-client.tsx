@@ -13,6 +13,7 @@ import {
   Clock,
   CloudRainWind,
   Download,
+  Navigation,
   PlaneTakeoff,
   Plus,
   UserPlus,
@@ -169,6 +170,13 @@ export function AppointmentsPageClient({
         }
         actions={
           <>
+            <Link
+              href="/dashboard/appointments/plan"
+              className="inline-flex min-h-11 items-center gap-2 rounded-full border border-[var(--border)] bg-[var(--surface)] px-4 text-sm font-semibold text-[var(--text)] hover:bg-[var(--primary-soft)] hover:text-[var(--primary-ink)]"
+            >
+              <Navigation className="size-4" aria-hidden="true" />
+              <span>Gün Planı & Rota</span>
+            </Link>
             <Button type="button" variant="outline" onClick={() => setBlockedOpen(true)}>
               <CalendarOff className="size-4" aria-hidden="true" />
               <span>Kapalı Günler ({blockedDates.length})</span>

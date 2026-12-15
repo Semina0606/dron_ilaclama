@@ -1,5 +1,6 @@
 import { runAppointmentRemindersJob } from "@/server/jobs/appointment-reminders.job";
 import { runCleanupJob } from "@/server/jobs/cleanup.job";
+import { runFollowUpRemindersJob } from "@/server/jobs/follow-up-reminders.job";
 import { runInventoryAndMaintenanceAlertsJob } from "@/server/jobs/inventory-alerts.job";
 import { runPaymentRemindersJob } from "@/server/jobs/payment-reminders.job";
 import { runWeatherAlertsJob } from "@/server/jobs/weather-alerts.job";
@@ -41,10 +42,7 @@ export const DEFAULT_DAILY_CRON_JOBS: readonly DailyCronJobDefinition[] = [
   },
   {
     name: "followUpReminders",
-    run: async () => ({
-      skipped: true,
-      reason: "FAZ_09_FOLLOWUP_NOT_ENABLED_YET",
-    }),
+    run: ({ todayStr, now }) => runFollowUpRemindersJob({ todayStr, now }),
   },
   {
     name: "cleanup",

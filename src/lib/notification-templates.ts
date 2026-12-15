@@ -11,7 +11,8 @@ export type MessageTemplateKeyType =
   | "APPOINTMENT_APPROVED"
   | "APPOINTMENT_REMINDER"
   | "APPOINTMENT_POSTPONED_WEATHER"
-  | "OPERATION_COMPLETED";
+  | "OPERATION_COMPLETED"
+  | "FOLLOW_UP_SUGGESTION";
 
 export const ALLOWED_TEMPLATE_VARIABLES = [
   "Ad",
@@ -135,6 +136,19 @@ export const MESSAGE_TEMPLATE_META: Record<
       "Sayın {Ad},\n\n{Tarih} tarihinde gerçekleştirilen {Dönüm} dönüm ilaçlama operasyonunuz tamamlanmıştır.\n\nToplam kalan tutar: {KalanTutar}\nÖdeme vadesi: {Vade}\n\nİyi hasatlar dileriz.\n{Firma} ({Telefon})",
     defaultWhatsappBody:
       "Merhaba Sayın {Ad}, {Tarih} tarihli {Dönüm} dönüm ilaçlama işleminiz tamamlandı. Kalan tutar: {KalanTutar}, Vade: {Vade}. ({Firma})",
+  },
+  FOLLOW_UP_SUGGESTION: {
+    key: "FOLLOW_UP_SUGGESTION",
+    label: "Tekrar İlaçlama Önerisi",
+    description: "Vadesi gelen sezon takip/yeniden ilaçlama için onaylı müşteri bilgilendirmesi.",
+    isPaymentTemplate: false,
+    defaultSubject: "{Firma} — Tekrar İlaçlama Takip Önerisi ({Tarih})",
+    defaultSmsBody:
+      "Sayın {Ad}, tarlanızda {Tarih} dönemi tekrar ilaçlama zamanı yaklaştı. Randevu planlamak için {Telefon} üzerinden dönüş yapabilirsiniz. {Firma}",
+    defaultEmailBody:
+      "Sayın {Ad},\n\nÖnceki ilaçlama kaydınıza göre {Tarih} civarında tekrar ilaçlama takibi planlanmıştır.\n\nUygun gün için {Telefon} numarasından bizimle iletişime geçebilirsiniz.\n{Firma}",
+    defaultWhatsappBody:
+      "Merhaba Sayın {Ad}, tarlanız için {Tarih} dönemi tekrar ilaçlama zamanı geldi. Randevu planlamak ister misiniz? ({Firma})",
   },
 };
 

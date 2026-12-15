@@ -19,6 +19,8 @@ import {
   type PricingSettingsDTO,
 } from "@/server/services/pricing.service";
 import { getSignedFileUrl } from "@/server/services/storage.service";
+import { getActivePreHarvestAlertsByFieldIds } from "@/server/services/spray-log.service";
+import type { PreHarvestAlertDTO } from "@/lib/spray-log-math";
 
 const DEFAULT_PAGE_SIZE = 20;
 const MAX_PAGE_SIZE = 50;
@@ -130,10 +132,13 @@ export async function listOperationPhotos(
         actor,
         canAccess: () => true,
       });
+      const normalizedTag =
+        asset.tag === "BEFORE" || asset.tag === "AFTER" ? asset.tag : null;
       photos.push({
         id: asset.id,
         url: signed.url,
         mime: asset.mime,
+        tag: normalizedTag,
         createdAt: asset.createdAt.toISOString(),
       });
     } catch {
@@ -154,6 +159,7 @@ export interface OperationCustomerOption {
     areaDecare: string;
     cropType: string;
     sensitiveNeighborNote: string | null;
+    preHarvestAlert: PreHarvestAlertDTO | null;
   }>;
   priceOverrides: CustomerPriceOverrideDTO[];
 }
@@ -261,6 +267,11 @@ export async function getOperationFormOptions(
         : Promise.resolve([]),
     ]);
 
+  const allFieldIds = customers.flatMap((c) => c.fields.map((f) => f.id));
+  const preHarvestMap = await getActivePreHarvestAlertsByFieldIds(allFieldIds).catch(
+    () => new Map<string, PreHarvestAlertDTO>(),
+  );
+
   return {
     customers: customers.map((c) => ({
       id: c.id,
@@ -272,6 +283,7 @@ export async function getOperationFormOptions(
         areaDecare: f.areaDecare.toFixed(2),
         cropType: f.cropType,
         sensitiveNeighborNote: f.sensitiveNeighborNote,
+        preHarvestAlert: preHarvestMap.get(f.id) ?? null,
       })),
       priceOverrides:
         isAdmin && Array.isArray(c.priceOverrides)

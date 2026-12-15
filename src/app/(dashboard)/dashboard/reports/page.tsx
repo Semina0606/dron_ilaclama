@@ -1,34 +1,44 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { BarChart3 } from "lucide-react";
-import { EmptyState } from "@/components/shared/empty-state";
-import { PageHeader } from "@/components/shared/page-header";
+import { ReportsPageClient } from "@/components/reports/reports-page-client";
+import { getIstanbulTodayString } from "@/lib/date";
 import { getCurrentUser } from "@/server/dal/guards";
+import { getAdminReportsDashboard } from "@/server/services/reports.service";
+import { getSeasonSummary } from "@/server/services/season-followup.service";
 
 export const metadata: Metadata = {
   title: "Raporlar & Sezon",
 };
 
-export default async function ReportsPage() {
+const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+
+export default async function ReportsPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
   const user = await getCurrentUser();
   if (!user) redirect("/login");
   if (user.role !== "ADMIN") {
     redirect(user.role === "CUSTOMER" ? "/portal" : "/dashboard");
   }
 
-  return (
-    <div className="space-y-6">
-      <PageHeader
-        title="Raporlar & Sezon"
-        description="Sezonluk kârlılık, dönüm başı maliyet analizi, PDF ve Excel dışa aktarımları."
-      />
-      <EmptyState
-        icon={BarChart3}
-        title="Henüz rapor verisi yok"
-        description="Sezon raporları, dönem kapatma ve PDF/Excel çıktıları Faz 7 ile burada aktifleşecektir."
-        actionLabel="Genel Bakışa Dön"
-        actionHref="/dashboard"
-      />
-    </div>
+  const sp = await searchParams;
+  const todayStr = getIstanbulTodayString();
+  const seasonSummary = await getSeasonSummary(todayStr);
+
+  const rawStart = typeof sp.startDate === "string" ? sp.startDate.trim() : "";
+  const rawEnd = typeof sp.endDate === "string" ? sp.endDate.trim() : "";
+  const startDate = ISO_DATE_RE.test(rawStart)
+    ? rawStart
+    : seasonSummary.seasonStart;
+  const endDate = ISO_DATE_RE.test(rawEnd) ? rawEnd : todayStr;
+  const normalizedStart = startDate <= endDate ? startDate : endDate;
+
+  const report = await getAdminReportsDashboard(
+    { startDate: normalizedStart, endDate },
+    user,
   );
+
+  return <ReportsPageClient report={report} seasonSummary={seasonSummary} />;
 }

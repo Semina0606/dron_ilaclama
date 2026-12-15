@@ -84,6 +84,7 @@ export interface UploadPrivateFileInput {
   ownerType: string;
   ownerId: string;
   uploadedById: string;
+  tag?: string | null;
   driver?: StorageDriver;
 }
 
@@ -111,6 +112,7 @@ export async function uploadPrivateFile(
       storageKey,
       mime: sanitized.mime,
       size: sanitized.size,
+      tag: input.tag ?? null,
       uploadedById: input.uploadedById,
     },
   });

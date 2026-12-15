@@ -2,11 +2,13 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { CalendarPlus } from "lucide-react";
 import { PortalAppointmentsClient } from "@/components/portal/portal-appointments-client";
+import { PortalOperationsClient } from "@/components/portal/portal-operations-client";
 import { db } from "@/lib/db";
 import { getIstanbulGreeting } from "@/lib/format";
 import { AuthError, requireCustomerId, requireRole } from "@/server/dal/guards";
 import { listAppointments } from "@/server/services/appointment-query.service";
 import { getOrCreateBusinessProfile } from "@/server/services/business-profile.service";
+import { listPortalCompletedOperations } from "@/server/services/feedback.service";
 
 export const metadata: Metadata = {
   title: "Randevularım",
@@ -42,7 +44,7 @@ export default async function PortalHomePage() {
     );
   }
 
-  const [fields, apptList, profile] = await Promise.all([
+  const [fields, apptList, profile, completedOperations] = await Promise.all([
     db.field.findMany({
       where: { customerId, deletedAt: null },
       orderBy: { name: "asc" },
@@ -51,6 +53,7 @@ export default async function PortalHomePage() {
     }),
     listAppointments({ customerId, page: 1, pageSize: 50 }),
     getOrCreateBusinessProfile(),
+    listPortalCompletedOperations(customerId),
   ]);
 
   return (
@@ -85,6 +88,8 @@ export default async function PortalHomePage() {
         appointments={apptList.items}
         cancelCutoffHours={profile.cancelCutoffHours}
       />
+
+      <PortalOperationsClient operations={completedOperations} />
     </div>
   );
 }

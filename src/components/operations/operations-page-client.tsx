@@ -10,6 +10,7 @@ import { QuotesListSection } from "@/components/operations/quotes-list-section";
 import { PageHeader } from "@/components/shared/page-header";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import type { CropFollowUpTemplate } from "@/lib/day-plan-utils";
 import type { Role } from "@/server/dal/guards";
 import type {
   OperationFormOptions,
@@ -23,6 +24,7 @@ export interface OperationsPageClientProps {
   listData: OperationListResult;
   quotesData: QuoteListResult | null;
   formOptions: OperationFormOptions;
+  cropTemplates: CropFollowUpTemplate[];
   initialTab: "operations" | "quotes";
   openNewOnLoad: boolean;
   initialAppointmentId: string | null;
@@ -40,6 +42,7 @@ export function OperationsPageClient({
   listData,
   quotesData,
   formOptions,
+  cropTemplates,
   initialTab,
   openNewOnLoad,
   initialAppointmentId,
@@ -127,6 +130,7 @@ export function OperationsPageClient({
               listData={listData}
               customers={formOptions.customers}
               operators={formOptions.operators}
+              cropTemplates={cropTemplates}
               userRole={userRole}
               filters={filters}
               onUpdateQuery={updateQuery}
@@ -157,6 +161,7 @@ export function OperationsPageClient({
           listData={listData}
           customers={formOptions.customers}
           operators={formOptions.operators}
+          cropTemplates={cropTemplates}
           userRole={userRole}
           filters={filters}
           onUpdateQuery={updateQuery}

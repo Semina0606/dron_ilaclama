@@ -367,6 +367,22 @@ function OperationFormDialogInner({
             </div>
           ) : null}
 
+          {selectedField?.preHarvestAlert ? (
+            <div
+              role="status"
+              className="flex items-start gap-2 rounded-[12px] bg-[var(--info-soft)] px-3.5 py-2.5 text-xs font-semibold text-[var(--info-ink)]"
+            >
+              <CalendarCheck2 className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+              <span>
+                Hasat Öncesi Bekleme Bilgisi: {selectedField.preHarvestAlert.productName}{" "}
+                ({formatDateTR(selectedField.preHarvestAlert.sprayedDate)}) için{" "}
+                {selectedField.preHarvestAlert.remainingDays} gün bekleme süresi
+                kaldı ({formatDateTR(selectedField.preHarvestAlert.safeAfterDate)}).
+                Bilgilendirme amaçlıdır, kaydı engellemez.
+              </span>
+            </div>
+          ) : null}
+
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             <div className="space-y-1">
               <label htmlFor="op-operator" className="text-xs font-semibold">

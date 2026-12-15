@@ -32,10 +32,13 @@ export interface OperationPricingDTO {
   totalAmount: string;
 }
 
+export type OperationPhotoTag = "BEFORE" | "AFTER";
+
 export interface OperationPhotoDTO {
   id: string;
   url: string;
   mime: string;
+  tag: OperationPhotoTag | null;
   createdAt: string;
 }
 

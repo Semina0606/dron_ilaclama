@@ -5,11 +5,12 @@ import {
   TrendingUp,
   Wallet,
 } from "lucide-react";
-import { TodayPlanCard } from "@/components/dashboard/bento-placeholders";
 import { HeroCard } from "@/components/dashboard/hero-card";
 import { InventoryAlertsCard } from "@/components/dashboard/inventory-alerts-card";
 import { RevenueChartCard } from "@/components/dashboard/revenue-chart-card";
+import { SeasonSummaryCard } from "@/components/dashboard/season-summary-card";
 import { SetupWizardCard } from "@/components/dashboard/setup-wizard-card";
+import { TodayPlanWidget } from "@/components/dashboard/today-plan-widget";
 import { UpcomingPaymentsWidget } from "@/components/dashboard/upcoming-payments-widget";
 import { KpiCard } from "@/components/shared/kpi-card";
 import { FlightSuitabilityCard } from "@/components/weather/flight-suitability-card";
@@ -22,8 +23,10 @@ import {
 } from "@/server/services/business-profile.service";
 import { countActiveCustomers } from "@/server/services/customer.service";
 import { getAdminDashboardSnapshot } from "@/server/services/dashboard-kpi.service";
+import { getDayPlanPageData } from "@/server/services/day-plan.service";
 import { listFleetOverview } from "@/server/services/fleet.service";
 import { getOrCreatePricingSettings } from "@/server/services/pricing.service";
+import { getSeasonSummary } from "@/server/services/season-followup.service";
 import { listStockOverview } from "@/server/services/stock.service";
 import { findRiskyUpcomingAppointments } from "@/server/services/weather-alerts.service";
 import { getWeatherForFieldOrDefault } from "@/server/services/weather.service";
@@ -49,6 +52,8 @@ export default async function DashboardHomePage() {
     riskyAppointments,
     fleetOverview,
     stockOverview,
+    todayPlanData,
+    seasonSummary,
   ] = await Promise.all([
     isAdmin ? getOrCreateBusinessProfile() : Promise.resolve(null),
     isAdmin ? countActiveCustomers().catch(() => 0) : Promise.resolve(0),
@@ -69,6 +74,8 @@ export default async function DashboardHomePage() {
       movements: [],
       lowStockItems: [],
     })),
+    getDayPlanPageData(todayStr, user).catch(() => null),
+    getSeasonSummary(todayStr).catch(() => null),
   ]);
 
   const hasPricingConfig = Boolean(
@@ -94,6 +101,10 @@ export default async function DashboardHomePage() {
       />
 
       {isAdmin ? <SetupWizardCard steps={setupSteps} /> : null}
+
+      {seasonSummary ? (
+        <SeasonSummaryCard summary={seasonSummary} isAdmin={isAdmin} />
+      ) : null}
 
       <InventoryAlertsCard
         fleetAlerts={fleetOverview.alerts}
@@ -166,7 +177,7 @@ export default async function DashboardHomePage() {
               : "order-1 md:col-span-7"
           }
         >
-          <TodayPlanCard />
+          <TodayPlanWidget planData={todayPlanData} isAdmin={isAdmin} />
         </div>
 
         {isAdmin && snapshot ? (
