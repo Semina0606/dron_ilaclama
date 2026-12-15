@@ -18,10 +18,13 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { CustomerFormDialog } from "@/components/customers/customer-form-dialog";
+import { CustomerPriceOverridesSection } from "@/components/customers/customer-price-overrides-section";
 import { FieldFormDialog } from "@/components/customers/field-form-dialog";
 import { PortalInviteDialog } from "@/components/customers/portal-invite-dialog";
+import { OPERATION_STATUS_BADGE } from "@/components/operations/operation-status-helpers";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { EmptyState } from "@/components/shared/empty-state";
+import { MoneyText } from "@/components/shared/money-text";
 import { PageHeader } from "@/components/shared/page-header";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { Button } from "@/components/ui/button";
@@ -34,10 +37,13 @@ import {
 } from "@/lib/date";
 import { formatPhoneTR } from "@/lib/format";
 import { deleteFieldAction } from "@/server/actions/customer.actions";
+import type { Role } from "@/server/dal/guards";
 import type {
   CustomerDetailDTO,
   FieldDTO,
 } from "@/server/services/customer.service";
+import type { OperationDTO } from "@/server/services/operation-types";
+import type { CustomerPriceOverrideDTO } from "@/server/services/pricing.service";
 
 function buildMapUrl(field: FieldDTO): string | null {
   if (field.lat && field.lng) {
@@ -62,7 +68,18 @@ function getAppointmentStatusProps(status: string) {
   }
 }
 
-export function CustomerDetailClient({ customer }: { customer: CustomerDetailDTO }) {
+export function CustomerDetailClient({
+  customer,
+  userRole,
+  operations,
+  priceOverrides,
+}: {
+  customer: CustomerDetailDTO;
+  userRole: Role;
+  operations: OperationDTO[];
+  priceOverrides: CustomerPriceOverrideDTO[];
+}) {
+  const isAdmin = userRole === "ADMIN";
   const router = useRouter();
   const [editOpen, setEditOpen] = useState(false);
   const [inviteOpen, setInviteOpen] = useState(false);
@@ -142,7 +159,14 @@ export function CustomerDetailClient({ customer }: { customer: CustomerDetailDTO
           <TabsTrigger value="randevular">
             Randevular ({customer.appointments.length})
           </TabsTrigger>
-          <TabsTrigger value="operasyonlar">Operasyonlar</TabsTrigger>
+          <TabsTrigger value="operasyonlar">
+            Operasyonlar ({operations.length})
+          </TabsTrigger>
+          {isAdmin ? (
+            <TabsTrigger value="ozel-fiyat">
+              Özel Fiyat ({priceOverrides.length})
+            </TabsTrigger>
+          ) : null}
           <TabsTrigger value="odemeler">Ödemeler</TabsTrigger>
         </TabsList>
 
@@ -346,12 +370,57 @@ export function CustomerDetailClient({ customer }: { customer: CustomerDetailDTO
         </TabsContent>
 
         <TabsContent value="operasyonlar">
-          <EmptyState
-            icon={Sprout}
-            title="Operasyon kayıtları Faz 5'te aktifleşecek"
-            description="İlaçlama operasyonları, fiyat snapshot'ları ve tarla bazlı geçmiş bir sonraki fazda bu sekmede görünecek."
-          />
+          {operations.length === 0 ? (
+            <EmptyState
+              icon={Sprout}
+              title="Henüz operasyon kaydı yok"
+              description="Bu müşteri için oluşturulan ilaçlama operasyonları burada listelenir."
+              actionLabel={isAdmin ? "Operasyonlara Git" : undefined}
+              actionHref={isAdmin ? "/dashboard/operations?new=1" : undefined}
+            />
+          ) : (
+            <div className="divide-y divide-[var(--border)] rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--surface)] shadow-[var(--shadow)]">
+              {operations.map((op) => {
+                const badge = OPERATION_STATUS_BADGE[op.status];
+                return (
+                  <div
+                    key={op.id}
+                    className="flex flex-wrap items-center justify-between gap-3 p-4"
+                  >
+                    <div>
+                      <p className="text-sm font-bold text-[var(--text)]">
+                        {formatDateTR(op.operationDate)} · {op.fieldName}
+                      </p>
+                      <p className="text-xs text-[var(--text-muted)]">
+                        Operatör: {op.operatorName} ·{" "}
+                        <span className="tabular-nums">
+                          {formatDecareTR(op.sprayedDecare)} dönüm
+                        </span>{" "}
+                        · <span className="tabular-nums">{op.durationHours} sa</span>
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-3">
+                      {isAdmin && op.pricing ? (
+                        <MoneyText amount={op.pricing.totalAmount} size="md" align="right" />
+                      ) : null}
+                      <StatusBadge variant={badge.variant} label={badge.label} />
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
         </TabsContent>
+
+        {isAdmin ? (
+          <TabsContent value="ozel-fiyat">
+            <CustomerPriceOverridesSection
+              customerId={customer.id}
+              overrides={priceOverrides}
+              onChanged={() => router.refresh()}
+            />
+          </TabsContent>
+        ) : null}
 
         <TabsContent value="odemeler">
           <EmptyState

@@ -115,7 +115,7 @@ export const QUICK_ACTIONS: readonly QuickActionConfig[] = [
     href: "/dashboard/operations?new=1",
     shortcut: "N",
     icon: "operations",
-    roles: ["ADMIN", "OPERATOR"],
+    roles: ["ADMIN"],
   },
   {
     id: "new-appointment",

@@ -32,6 +32,43 @@ enum AppointmentSource {
   PUBLIC
 }
 
+enum VatMode {
+  INCLUDED
+  EXCLUDED
+}
+
+enum PricingModel {
+  PER_DECARE
+  HOURLY
+  HYBRID
+}
+
+enum PaymentDueType {
+  FIXED
+  AT_HARVEST
+  ON_DELIVERY
+}
+
+enum ChemicalSupplier {
+  BUSINESS
+  CUSTOMER
+}
+
+enum OperationStatus {
+  PLANNED
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+}
+
+enum QuoteStatus {
+  DRAFT
+  SENT
+  ACCEPTED
+  REJECTED
+  EXPIRED
+}
+
 model User {
   id                 String      @id @default(cuid())
   name               String
@@ -48,6 +85,7 @@ model User {
   accounts           Account[]
   twoFactors         TwoFactor[]
   customer           Customer?
+  assignedOperations SprayingOperation[] @relation("OperationOperator")
 
   @@index([role])
   @@index([isActive])
@@ -198,6 +236,9 @@ model Customer {
   fields         Field[]
   appointments   Appointment[]
   portalInvites  CustomerPortalInvite[]
+  priceOverrides CustomerPriceOverride[]
+  quotes         Quote[]
+  operations     SprayingOperation[]
 
   @@index([deletedAt])
   @@index([fullName])
@@ -235,6 +276,8 @@ model Field {
   createdAt             DateTime      @default(now())
   updatedAt             DateTime      @updatedAt
   appointments          Appointment[]
+  quotes                Quote[]
+  operations            SprayingOperation[]
 
   @@index([customerId])
   @@index([deletedAt])
@@ -261,6 +304,7 @@ model Appointment {
   deletedAt       DateTime?
   createdAt       DateTime            @default(now())
   updatedAt       DateTime            @updatedAt
+  operation       SprayingOperation?
 
   @@index([date])
   @@index([status])
@@ -278,4 +322,120 @@ model BlockedDate {
   updatedAt   DateTime @updatedAt
 
   @@index([date])
+}
+
+model PricingSettings {
+  id           String   @id @default(cuid())
+  singletonKey String   @unique @default("default")
+  hourlyRate   Decimal  @default(0) @db.Decimal(12, 2)
+  decareRate   Decimal  @default(0) @db.Decimal(12, 2)
+  vatRate      Decimal  @default(20) @db.Decimal(5, 2)
+  vatMode      VatMode  @default(EXCLUDED)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model CustomerPriceOverride {
+  id         String    @id @default(cuid())
+  customerId String
+  customer   Customer  @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  hourlyRate Decimal?  @db.Decimal(12, 2)
+  decareRate Decimal?  @db.Decimal(12, 2)
+  validFrom  DateTime  @db.Date
+  validTo    DateTime? @db.Date
+  note       String?
+  deletedAt  DateTime?
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+
+  @@index([customerId, validFrom, validTo])
+  @@index([deletedAt])
+}
+
+model Quote {
+  id                     String             @id @default(cuid())
+  customerId             String?
+  customer               Customer?          @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  fieldId                String?
+  field                  Field?             @relation(fields: [fieldId], references: [id], onDelete: SetNull)
+  leadName               String?
+  leadPhone              String?
+  pricingModel           PricingModel
+  estimatedDecare        Decimal            @default(0) @db.Decimal(10, 2)
+  estimatedDurationHours Decimal            @default(0) @db.Decimal(6, 2)
+  estimatedTravelHours   Decimal            @default(0) @db.Decimal(6, 2)
+  billableTravel         Boolean            @default(false)
+  hourlyRateSnapshot     Decimal            @db.Decimal(12, 2)
+  decareRateSnapshot     Decimal            @db.Decimal(12, 2)
+  vatRateSnapshot        Decimal            @db.Decimal(5, 2)
+  vatModeSnapshot        VatMode
+  priceSource            String             @default("GENERAL")
+  extraFee               Decimal            @default(0) @db.Decimal(12, 2)
+  extraFeeNote           String?
+  discount               Decimal            @default(0) @db.Decimal(12, 2)
+  subtotal               Decimal            @db.Decimal(12, 2)
+  vatAmount              Decimal            @db.Decimal(12, 2)
+  totalAmount            Decimal            @db.Decimal(12, 2)
+  lines                  Json?
+  validUntil             DateTime           @db.Date
+  status                 QuoteStatus        @default(DRAFT)
+  notes                  String?
+  createdById            String?
+  deletedAt              DateTime?
+  createdAt              DateTime           @default(now())
+  updatedAt              DateTime           @updatedAt
+  operation              SprayingOperation?
+
+  @@index([customerId])
+  @@index([status])
+  @@index([validUntil])
+  @@index([deletedAt])
+}
+
+model SprayingOperation {
+  id                 String           @id @default(cuid())
+  customerId         String
+  customer           Customer         @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  fieldId            String
+  field              Field            @relation(fields: [fieldId], references: [id], onDelete: Restrict)
+  appointmentId      String?          @unique
+  appointment        Appointment?     @relation(fields: [appointmentId], references: [id], onDelete: SetNull)
+  quoteId            String?          @unique
+  quote              Quote?           @relation(fields: [quoteId], references: [id], onDelete: SetNull)
+  operatorId         String
+  operator           User             @relation("OperationOperator", fields: [operatorId], references: [id], onDelete: Restrict)
+  operationDate      DateTime         @db.Date
+  durationHours      Decimal          @db.Decimal(6, 2)
+  travelHours        Decimal?         @db.Decimal(6, 2)
+  billableTravel     Boolean          @default(false)
+  sprayedDecare      Decimal          @db.Decimal(10, 2)
+  pricingModel       PricingModel
+  hourlyRateSnapshot Decimal          @db.Decimal(12, 2)
+  decareRateSnapshot Decimal          @db.Decimal(12, 2)
+  vatRateSnapshot    Decimal          @db.Decimal(5, 2)
+  vatModeSnapshot    VatMode
+  priceSource        String           @default("GENERAL")
+  extraFee           Decimal          @default(0) @db.Decimal(12, 2)
+  extraFeeNote       String?
+  discount           Decimal          @default(0) @db.Decimal(12, 2)
+  subtotal           Decimal          @db.Decimal(12, 2)
+  vatAmount          Decimal          @db.Decimal(12, 2)
+  totalAmount        Decimal          @db.Decimal(12, 2)
+  dueType            PaymentDueType   @default(ON_DELIVERY)
+  paymentDueDate     DateTime?        @db.Date
+  chemicalSuppliedBy ChemicalSupplier @default(BUSINESS)
+  status             OperationStatus  @default(PLANNED)
+  notes              String?
+  cancelReason       String?
+  completedAt        DateTime?
+  deletedAt          DateTime?
+  createdAt          DateTime         @default(now())
+  updatedAt          DateTime         @updatedAt
+
+  @@index([customerId])
+  @@index([operationDate])
+  @@index([status])
+  @@index([operatorId])
+  @@index([fieldId])
+  @@index([deletedAt])
 }

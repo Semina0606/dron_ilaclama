@@ -1,0 +1,399 @@
+import { Prisma } from "@/generated/prisma/client";
+import { db } from "@/lib/db";
+import { parseDateOnly } from "@/lib/date";
+import { calculateOperationPrice, PricingError } from "@/lib/pricing";
+import type {
+  CreateOperationInput,
+  OperatorUpdateOperationInput,
+  UpdateOperationAdminInput,
+} from "@/lib/validators/operation";
+import { AppError } from "@/server/action";
+import type { SessionUser } from "@/server/dal/guards";
+import {
+  assertOperationActorAccess,
+  OPERATION_INCLUDE,
+  OPERATION_PHOTO_OWNER_TYPE,
+  serializeOperation,
+  type OperationDTO,
+  type OperationPhotoDTO,
+  type OperationStatusValue,
+} from "@/server/services/operation-types";
+import { resolveEffectiveRatesForCustomer } from "@/server/services/pricing.service";
+import {
+  getSignedFileUrl,
+  uploadPrivateFile,
+} from "@/server/services/storage.service";
+
+export {
+  assertOperationActorAccess,
+  OPERATION_PHOTO_OWNER_TYPE,
+  serializeOperation,
+  type ChemicalSupplierValue,
+  type OperationDTO,
+  type OperationPhotoDTO,
+  type OperationPricingDTO,
+  type OperationStatusValue,
+  type PaymentDueTypeValue,
+} from "@/server/services/operation-types";
+
+function computeOrThrow(params: Parameters<typeof calculateOperationPrice>[0]) {
+  try {
+    return calculateOperationPrice(params);
+  } catch (err) {
+    if (err instanceof PricingError) {
+      throw new AppError("VALIDATION", err.message);
+    }
+    throw err;
+  }
+}
+
+export async function createOperationRecord(
+  input: CreateOperationInput,
+): Promise<{ created: OperationDTO }> {
+  const [customer, field, operator] = await Promise.all([
+    db.customer.findFirst({
+      where: { id: input.customerId, deletedAt: null },
+      select: { id: true },
+    }),
+    db.field.findFirst({
+      where: { id: input.fieldId, customerId: input.customerId, deletedAt: null },
+      select: { id: true },
+    }),
+    db.user.findFirst({
+      where: {
+        id: input.operatorId,
+        isActive: true,
+        role: { in: ["ADMIN", "OPERATOR"] },
+      },
+      select: { id: true },
+    }),
+  ]);
+
+  if (!customer) throw new AppError("NOT_FOUND", "Müşteri kaydı bulunamadı.");
+  if (!field) {
+    throw new AppError(
+      "VALIDATION",
+      "Seçilen tarla bu müşteriye ait değil veya bulunamadı.",
+    );
+  }
+  if (!operator) {
+    throw new AppError("VALIDATION", "Seçilen operatör aktif değil veya bulunamadı.");
+  }
+
+  if (input.appointmentId) {
+    const appt = await db.appointment.findFirst({
+      where: { id: input.appointmentId, deletedAt: null },
+      select: { id: true, status: true, operation: { select: { id: true } } },
+    });
+    if (!appt) throw new AppError("NOT_FOUND", "Bağlanacak randevu bulunamadı.");
+    if (appt.status !== "APPROVED") {
+      throw new AppError(
+        "VALIDATION",
+        "Yalnızca onaylı randevulardan operasyon oluşturulabilir.",
+      );
+    }
+    if (appt.operation) {
+      throw new AppError(
+        "CONFLICT",
+        "Bu randevu için zaten bir operasyon kaydı oluşturulmuş.",
+      );
+    }
+  }
+
+  const rates = await resolveEffectiveRatesForCustomer(
+    input.customerId,
+    input.operationDate,
+  );
+  const calc = computeOrThrow({
+    pricingModel: input.pricingModel,
+    sprayedDecare: input.sprayedDecare,
+    durationHours: input.durationHours,
+    travelHours: input.travelHours,
+    billableTravel: input.billableTravel,
+    hourlyRate: rates.hourlyRate,
+    decareRate: rates.decareRate,
+    vatRate: rates.vatRate,
+    vatMode: rates.vatMode,
+    extraFee: input.extraFee,
+    discount: input.discount,
+  });
+
+  const row = await db.sprayingOperation.create({
+    data: {
+      customerId: input.customerId,
+      fieldId: input.fieldId,
+      appointmentId: input.appointmentId,
+      operatorId: input.operatorId,
+      operationDate: parseDateOnly(input.operationDate),
+      durationHours: new Prisma.Decimal(input.durationHours),
+      travelHours:
+        input.travelHours !== null ? new Prisma.Decimal(input.travelHours) : null,
+      billableTravel: input.billableTravel,
+      sprayedDecare: new Prisma.Decimal(input.sprayedDecare),
+      pricingModel: input.pricingModel,
+      hourlyRateSnapshot: new Prisma.Decimal(calc.hourlyRate),
+      decareRateSnapshot: new Prisma.Decimal(calc.decareRate),
+      vatRateSnapshot: new Prisma.Decimal(calc.vatRate),
+      vatModeSnapshot: calc.vatMode,
+      priceSource: rates.priceSource,
+      extraFee: new Prisma.Decimal(calc.extraFee),
+      extraFeeNote: input.extraFeeNote || null,
+      discount: new Prisma.Decimal(calc.discount),
+      subtotal: new Prisma.Decimal(calc.subtotal),
+      vatAmount: new Prisma.Decimal(calc.vatAmount),
+      totalAmount: new Prisma.Decimal(calc.totalAmount),
+      dueType: input.dueType,
+      paymentDueDate: input.paymentDueDate
+        ? parseDateOnly(input.paymentDueDate)
+        : null,
+      chemicalSuppliedBy: input.chemicalSuppliedBy,
+      status: "PLANNED",
+      notes: input.notes || null,
+    },
+    include: OPERATION_INCLUDE,
+  });
+
+  return { created: serializeOperation(row, true) };
+}
+
+export async function updateOperationAdminRecord(
+  input: UpdateOperationAdminInput,
+): Promise<{ previous: OperationDTO; updated: OperationDTO }> {
+  const existing = await db.sprayingOperation.findFirst({
+    where: { id: input.id, deletedAt: null },
+    include: OPERATION_INCLUDE,
+  });
+  if (!existing) throw new AppError("NOT_FOUND", "Operasyon kaydı bulunamadı.");
+  if (existing.status === "COMPLETED" || existing.status === "CANCELLED") {
+    throw new AppError(
+      "CONFLICT",
+      "Tamamlanmış veya iptal edilmiş operasyonlar düzenlenemez.",
+    );
+  }
+
+  const operator = await db.user.findFirst({
+    where: {
+      id: input.operatorId,
+      isActive: true,
+      role: { in: ["ADMIN", "OPERATOR"] },
+    },
+    select: { id: true },
+  });
+  if (!operator) {
+    throw new AppError("VALIDATION", "Seçilen operatör aktif değil veya bulunamadı.");
+  }
+
+  const calc = computeOrThrow({
+    pricingModel: input.pricingModel,
+    sprayedDecare: input.sprayedDecare,
+    durationHours: input.durationHours,
+    travelHours: input.travelHours,
+    billableTravel: input.billableTravel,
+    hourlyRate: existing.hourlyRateSnapshot.toFixed(2),
+    decareRate: existing.decareRateSnapshot.toFixed(2),
+    vatRate: existing.vatRateSnapshot.toFixed(2),
+    vatMode: existing.vatModeSnapshot,
+    extraFee: input.extraFee,
+    discount: input.discount,
+  });
+
+  const updatedRow = await db.sprayingOperation.update({
+    where: { id: existing.id },
+    data: {
+      operatorId: input.operatorId,
+      operationDate: parseDateOnly(input.operationDate),
+      durationHours: new Prisma.Decimal(input.durationHours),
+      travelHours:
+        input.travelHours !== null ? new Prisma.Decimal(input.travelHours) : null,
+      billableTravel: input.billableTravel,
+      sprayedDecare: new Prisma.Decimal(input.sprayedDecare),
+      pricingModel: input.pricingModel,
+      extraFee: new Prisma.Decimal(calc.extraFee),
+      extraFeeNote: input.extraFeeNote || null,
+      discount: new Prisma.Decimal(calc.discount),
+      subtotal: new Prisma.Decimal(calc.subtotal),
+      vatAmount: new Prisma.Decimal(calc.vatAmount),
+      totalAmount: new Prisma.Decimal(calc.totalAmount),
+      dueType: input.dueType,
+      paymentDueDate: input.paymentDueDate
+        ? parseDateOnly(input.paymentDueDate)
+        : null,
+      chemicalSuppliedBy: input.chemicalSuppliedBy,
+      notes: input.notes || null,
+    },
+    include: OPERATION_INCLUDE,
+  });
+
+  return {
+    previous: serializeOperation(existing, true),
+    updated: serializeOperation(updatedRow, true),
+  };
+}
+
+export async function operatorUpdateOperationRecord(
+  input: OperatorUpdateOperationInput,
+  actor: SessionUser,
+): Promise<{ previous: OperationDTO; updated: OperationDTO }> {
+  const existing = await db.sprayingOperation.findFirst({
+    where: { id: input.id, deletedAt: null },
+    include: OPERATION_INCLUDE,
+  });
+  if (!existing) throw new AppError("NOT_FOUND", "Operasyon kaydı bulunamadı.");
+  assertOperationActorAccess(existing, actor);
+
+  if (existing.status === "COMPLETED" || existing.status === "CANCELLED") {
+    throw new AppError(
+      "CONFLICT",
+      "Tamamlanmış veya iptal edilmiş operasyonlar güncellenemez.",
+    );
+  }
+
+  const calc = computeOrThrow({
+    pricingModel: existing.pricingModel,
+    sprayedDecare: input.sprayedDecare,
+    durationHours: input.durationHours,
+    travelHours: input.travelHours,
+    billableTravel: existing.billableTravel,
+    hourlyRate: existing.hourlyRateSnapshot.toFixed(2),
+    decareRate: existing.decareRateSnapshot.toFixed(2),
+    vatRate: existing.vatRateSnapshot.toFixed(2),
+    vatMode: existing.vatModeSnapshot,
+    extraFee: existing.extraFee.toFixed(2),
+    discount: existing.discount.toFixed(2),
+  });
+
+  const updatedRow = await db.sprayingOperation.update({
+    where: { id: existing.id },
+    data: {
+      durationHours: new Prisma.Decimal(input.durationHours),
+      travelHours:
+        input.travelHours !== null ? new Prisma.Decimal(input.travelHours) : null,
+      sprayedDecare: new Prisma.Decimal(input.sprayedDecare),
+      notes: input.notes || null,
+      subtotal: new Prisma.Decimal(calc.subtotal),
+      vatAmount: new Prisma.Decimal(calc.vatAmount),
+      totalAmount: new Prisma.Decimal(calc.totalAmount),
+    },
+    include: OPERATION_INCLUDE,
+  });
+
+  const includePricing = actor.role === "ADMIN";
+  return {
+    previous: serializeOperation(existing, includePricing),
+    updated: serializeOperation(updatedRow, includePricing),
+  };
+}
+
+export async function startOperationRecord(
+  id: string,
+  actor: SessionUser,
+): Promise<{ id: string; previousStatus: OperationStatusValue }> {
+  const existing = await db.sprayingOperation.findFirst({
+    where: { id, deletedAt: null },
+    select: { id: true, operatorId: true, status: true },
+  });
+  if (!existing) throw new AppError("NOT_FOUND", "Operasyon kaydı bulunamadı.");
+  assertOperationActorAccess(existing, actor);
+  if (existing.status !== "PLANNED") {
+    throw new AppError(
+      "CONFLICT",
+      "Yalnızca planlanan operasyonlar başlatılabilir.",
+    );
+  }
+  await db.sprayingOperation.update({
+    where: { id: existing.id },
+    data: { status: "IN_PROGRESS" },
+  });
+  return { id: existing.id, previousStatus: existing.status };
+}
+
+export async function completeOperationRecord(
+  id: string,
+  actor: SessionUser,
+): Promise<{ id: string; previousStatus: OperationStatusValue }> {
+  const existing = await db.sprayingOperation.findFirst({
+    where: { id, deletedAt: null },
+    select: { id: true, operatorId: true, status: true, appointmentId: true },
+  });
+  if (!existing) throw new AppError("NOT_FOUND", "Operasyon kaydı bulunamadı.");
+  assertOperationActorAccess(existing, actor);
+  if (existing.status !== "PLANNED" && existing.status !== "IN_PROGRESS") {
+    throw new AppError(
+      "CONFLICT",
+      "Yalnızca planlanan veya devam eden operasyonlar tamamlanabilir.",
+    );
+  }
+
+  await db.$transaction(async (tx) => {
+    await tx.sprayingOperation.update({
+      where: { id: existing.id },
+      data: { status: "COMPLETED", completedAt: new Date() },
+    });
+    if (existing.appointmentId) {
+      await tx.appointment.update({
+        where: { id: existing.appointmentId },
+        data: { status: "COMPLETED" },
+      });
+    }
+    // TODO(FAZ6): Operasyon tamamlandığında aynı $transaction içinde Receivable (Alacak) oluştur.
+  });
+
+  return { id: existing.id, previousStatus: existing.status };
+}
+
+export async function cancelOperationRecord(
+  id: string,
+  cancelReason: string,
+): Promise<{ id: string; previousStatus: OperationStatusValue }> {
+  const existing = await db.sprayingOperation.findFirst({
+    where: { id, deletedAt: null },
+    select: { id: true, status: true },
+  });
+  if (!existing) throw new AppError("NOT_FOUND", "Operasyon kaydı bulunamadı.");
+  if (existing.status === "CANCELLED") {
+    throw new AppError("CONFLICT", "Bu operasyon zaten iptal edilmiş.");
+  }
+
+  await db.$transaction(async (tx) => {
+    await tx.sprayingOperation.update({
+      where: { id: existing.id },
+      data: { status: "CANCELLED", cancelReason },
+    });
+    // TODO(FAZ6-8): İptalde ilişkili Alacak (Faz 6) ve stok hareketleri (Faz 8) ters kayıt ile geri alınır.
+  });
+
+  return { id: existing.id, previousStatus: existing.status };
+}
+
+export async function uploadOperationPhotoRecord(params: {
+  operationId: string;
+  buffer: Buffer;
+  actor: SessionUser;
+}): Promise<OperationPhotoDTO> {
+  const op = await db.sprayingOperation.findFirst({
+    where: { id: params.operationId, deletedAt: null },
+    select: { id: true, operatorId: true },
+  });
+  if (!op) throw new AppError("NOT_FOUND", "Operasyon kaydı bulunamadı.");
+  assertOperationActorAccess(op, params.actor);
+
+  const asset = await uploadPrivateFile({
+    buffer: params.buffer,
+    ownerType: OPERATION_PHOTO_OWNER_TYPE,
+    ownerId: op.id,
+    uploadedById: params.actor.id,
+  });
+
+  const signed = await getSignedFileUrl({
+    fileId: asset.id,
+    actor: params.actor,
+    canAccess: () => true,
+  });
+
+  return {
+    id: asset.id,
+    url: signed.url,
+    mime: asset.mime,
+    createdAt: asset.createdAt.toISOString(),
+  };
+}

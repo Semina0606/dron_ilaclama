@@ -23,10 +23,10 @@ Drone/Battery ─ MaintenanceLog   ChemicalStock 1─N StockMovement   DayPlan 1
 | 4 | `Field` | customerId, name, areaDecare, cropType, locationText, lat?, lng?, sensitiveNeighborNote?, deletedAt? |
 | 4 | `Appointment` | customerId?, fieldId?, date, timeSlot, estimatedDecare, serviceType, status, source, cancelReason?, preferredNote?, leadFullName?, leadPhone?, leadEmail?, leadRegion?, deletedAt? |
 | 4 | `BlockedDate` | date unique, reason, createdById? (tatil/bakım/kapalı gün) |
-| 5 | `PricingSettings` (tek satır) | hourlyRate, decareRate, vatRate, vatMode |
-| 5 | `CustomerPriceOverride` | customerId, hourlyRate?, decareRate?, validFrom, validTo? |
-| 5 | `Quote` | customerId?/leadName, lines Json, subtotal…total, validUntil, status |
-| 5 | `SprayingOperation` | customerId, fieldId, appointmentId?, operatorId, date, durationHours, travelHours?, sprayedDecare, pricingModel, **fiyat snapshot**, extraFee(+açıklama), discount, subtotal/vat/total, dueType, paymentDueDate?, chemicalSuppliedBy, status |
+| 5 | `PricingSettings` (tek satır) | singletonKey unique, hourlyRate, decareRate, vatRate, vatMode (`INCLUDED\|EXCLUDED`) |
+| 5 | `CustomerPriceOverride` | customerId, hourlyRate?, decareRate?, validFrom `@db.Date`, validTo? `@db.Date`, note?, deletedAt? |
+| 5 | `Quote` | customerId?, fieldId?, leadName?, leadPhone?, pricingModel, estimatedDecare, estimatedDurationHours, estimatedTravelHours, billableTravel, hourlyRateSnapshot, decareRateSnapshot, vatRateSnapshot, vatModeSnapshot, priceSource, extraFee, extraFeeNote?, discount, subtotal, vatAmount, totalAmount, lines Json?, validUntil `@db.Date`, status (`DRAFT\|SENT\|ACCEPTED\|REJECTED\|EXPIRED`), notes?, createdById?, deletedAt? |
+| 5 | `SprayingOperation` | customerId, fieldId, appointmentId? unique, quoteId? unique, operatorId, operationDate `@db.Date`, durationHours, travelHours?, billableTravel, sprayedDecare, pricingModel (`PER_DECARE\|HOURLY\|HYBRID`), hourlyRateSnapshot, decareRateSnapshot, vatRateSnapshot, vatModeSnapshot, priceSource, extraFee, extraFeeNote?, discount, subtotal, vatAmount, totalAmount, dueType (`FIXED\|AT_HARVEST\|ON_DELIVERY`), paymentDueDate? `@db.Date`, chemicalSuppliedBy (`BUSINESS\|CUSTOMER`), status (`PLANNED\|IN_PROGRESS\|COMPLETED\|CANCELLED`), notes?, cancelReason?, completedAt?, deletedAt? |
 | 6 | `Receivable` | operationId unique, customerId, totalAmount, dueType `FIXED/AT_HARVEST/ON_DELIVERY`, dueDate?, deletedAt |
 | 6 | `Transaction` | type INCOME/EXPENSE, category, amount>0, date, method, customerId?, description, receiptFileId?, checkNo?, checkDueDate?, checkStatus?, reversesId?, deletedAt |
 | 6 | `Allocation` | transactionId, receivableId, amount>0 |
