@@ -1,7 +1,25 @@
 import type { Metadata } from "next";
-import Link from "next/link";
-import { ShieldCheck, Users } from "lucide-react";
+import {
+  CheckCircle2,
+  Clock,
+  TrendingUp,
+  Wallet,
+} from "lucide-react";
+import {
+  FlightSuitabilityCard,
+  TodayPlanCard,
+  UpcomingPaymentsCard,
+} from "@/components/dashboard/bento-placeholders";
+import { HeroCard } from "@/components/dashboard/hero-card";
+import { RevenueChartCard } from "@/components/dashboard/revenue-chart-card";
+import { SetupWizardCard } from "@/components/dashboard/setup-wizard-card";
+import { KpiCard } from "@/components/shared/kpi-card";
+import { getIstanbulGreeting } from "@/lib/format";
 import { requireRole } from "@/server/dal/guards";
+import {
+  deriveSetupWizardSteps,
+  getOrCreateBusinessProfile,
+} from "@/server/services/business-profile.service";
 
 export const metadata: Metadata = {
   title: "Genel Bakış",
@@ -9,59 +27,91 @@ export const metadata: Metadata = {
 
 export default async function DashboardHomePage() {
   const user = await requireRole(["ADMIN", "OPERATOR"]);
+  const isAdmin = user.role === "ADMIN";
+  const greeting = getIstanbulGreeting();
+  const firstName = (user.name || user.email).split(/\s+/)[0] ?? "Kullanıcı";
+
+  const setupSteps = isAdmin
+    ? deriveSetupWizardSteps(await getOrCreateBusinessProfile())
+    : [];
 
   return (
-    <div className="space-y-6">
-      <section
-        className="rounded-[var(--radius-card)] p-6 text-white shadow-[var(--shadow)]"
-        style={{ background: "var(--grad-brand)" }}
-      >
-        <h1 className="text-2xl font-bold tracking-tight sm:text-[28px]">
-          Hoş geldiniz, {user.name || user.email}
-        </h1>
-        <p className="mt-2 max-w-2xl text-sm text-white/90 sm:text-base">
-          DROTAR yönetim paneline güvenli oturumla giriş yaptınız. Hesap
-          güvenliğinizi ve ekip erişimlerini aşağıdaki bağlantılardan
-          yönetebilirsiniz.
-        </p>
-      </section>
+    <div className="space-y-5">
+      <HeroCard
+        greeting={greeting}
+        firstName={firstName}
+        todayJobCount={null}
+        upcomingDueCount={null}
+      />
 
-      <div className="grid gap-5 sm:grid-cols-2">
-        <Link
-          href="/dashboard/settings/security"
-          className="group rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--surface)] p-5 shadow-[var(--shadow)] transition-transform duration-150 hover:-translate-y-0.5"
-        >
-          <div className="flex items-center gap-3">
-            <span className="flex size-10 items-center justify-center rounded-xl bg-[var(--primary-soft)] text-[var(--primary-ink)]">
-              <ShieldCheck className="size-5" aria-hidden="true" />
-            </span>
-            <div>
-              <h2 className="text-base font-semibold">Güvenlik Ayarları</h2>
-              <p className="text-sm text-[var(--text-muted)]">
-                Şifre, iki adımlı doğrulama (2FA) ve aktif oturumlar
-              </p>
-            </div>
+      {isAdmin ? <SetupWizardCard steps={setupSteps} /> : null}
+
+      {/* Bento izgarasi: mobilde oncelik sirasi hero -> bugunun plani -> bekleyen odeme -> KPI -> grafik/ucus */}
+      <div className="grid grid-cols-1 gap-5 md:grid-cols-12">
+        {isAdmin ? (
+          <div className="order-3 grid grid-cols-1 gap-5 sm:grid-cols-2 md:order-1 md:col-span-12 xl:grid-cols-4">
+            <KpiCard
+              label="Bu Ay Gelir"
+              href="/dashboard/finance?type=income"
+              icon={TrendingUp}
+              tone="primary"
+              loading
+            />
+            <KpiCard
+              label="Bu Ay Gider"
+              href="/dashboard/finance?type=expense"
+              icon={Wallet}
+              tone="danger"
+              loading
+            />
+            <KpiCard
+              label="Net Kâr / Marj"
+              href="/dashboard/reports"
+              icon={CheckCircle2}
+              tone="info"
+              loading
+            />
+            <KpiCard
+              label="Bekleyen Ödeme"
+              href="/dashboard/payments?status=pending"
+              icon={Clock}
+              tone="accent"
+              loading
+            />
           </div>
-        </Link>
-
-        {user.role === "ADMIN" ? (
-          <Link
-            href="/dashboard/settings/users"
-            className="group rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--surface)] p-5 shadow-[var(--shadow)] transition-transform duration-150 hover:-translate-y-0.5"
-          >
-            <div className="flex items-center gap-3">
-              <span className="flex size-10 items-center justify-center rounded-xl bg-[var(--info-soft)] text-[var(--info-ink)]">
-                <Users className="size-5" aria-hidden="true" />
-              </span>
-              <div>
-                <h2 className="text-base font-semibold">Kullanıcı Yönetimi</h2>
-                <p className="text-sm text-[var(--text-muted)]">
-                  Operatör ekle, rol değiştir ve hesap erişimlerini yönet
-                </p>
-              </div>
-            </div>
-          </Link>
         ) : null}
+
+        {isAdmin ? (
+          <div className="order-4 md:order-2 md:col-span-7">
+            <RevenueChartCard />
+          </div>
+        ) : null}
+
+        <div
+          className={
+            isAdmin
+              ? "order-1 md:order-3 md:col-span-5"
+              : "order-1 md:col-span-7"
+          }
+        >
+          <TodayPlanCard />
+        </div>
+
+        {isAdmin ? (
+          <div className="order-2 md:order-4 md:col-span-7">
+            <UpcomingPaymentsCard />
+          </div>
+        ) : null}
+
+        <div
+          className={
+            isAdmin
+              ? "order-5 md:order-5 md:col-span-5"
+              : "order-2 md:col-span-5"
+          }
+        >
+          <FlightSuitabilityCard />
+        </div>
       </div>
     </div>
   );

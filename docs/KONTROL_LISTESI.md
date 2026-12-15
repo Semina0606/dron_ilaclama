@@ -10,10 +10,10 @@ Her faz sonunda **yalnız ilgili bölümü** işaretle (hepsini yükleme).
 - [x] Başarısız durumda kullanıcıya anlamlı mesaj, log'da PII yok.
 
 ## Her liste / ekran
-- [ ] Skeleton + boş durum + hata durumu + sayfalama + filtre.
-- [ ] 360 px'te yatay taşma yok; klavye ile gezilebilir; odak halkası görünür.
-- [ ] Açık ve koyu tema; kontrast AA; durum = ikon + etiket.
-- [ ] Para rakamı alt satıra kırılmıyor; sağa hizalı, `tabular-nums`.
+- [x] Skeleton + boş durum + hata durumu + sayfalama + filtre.
+- [x] 360 px'te yatay taşma yok; klavye ile gezilebilir; odak halkası görünür.
+- [x] Açık ve koyu tema; kontrast AA; durum = ikon + etiket.
+- [x] Para rakamı alt satıra kırılmıyor; sağa hizalı, `tabular-nums`.
 
 ## Tarih / saat / biçim
 - [ ] Vade/randevu günü `@db.Date`; "bugün" hesabı `Europe/Istanbul`'a göre (UTC gece yarısı hatası yok).
