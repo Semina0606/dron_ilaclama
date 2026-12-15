@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { CustomerDetailClient } from "@/components/customers/customer-detail-client";
+import { getIstanbulTodayString } from "@/lib/date";
 import { requireRole } from "@/server/dal/guards";
 import { getCustomerDetail } from "@/server/services/customer.service";
+import { getCustomerStatement } from "@/server/services/finance-reports.service";
 import { listCustomerOperationsSummary } from "@/server/services/operation-query.service";
 import { listCustomerPriceOverrides } from "@/server/services/pricing.service";
 
@@ -24,9 +26,10 @@ export default async function CustomerDetailPage({
   }
 
   const isAdmin = user.role === "ADMIN";
-  const [operations, priceOverrides] = await Promise.all([
+  const [operations, priceOverrides, statement] = await Promise.all([
     listCustomerOperationsSummary(id, isAdmin),
     isAdmin ? listCustomerPriceOverrides(id) : Promise.resolve([]),
+    isAdmin ? getCustomerStatement(id) : Promise.resolve(null),
   ]);
 
   return (
@@ -35,6 +38,8 @@ export default async function CustomerDetailPage({
       userRole={user.role}
       operations={operations}
       priceOverrides={priceOverrides}
+      statement={statement}
+      todayStr={getIstanbulTodayString()}
     />
   );
 }

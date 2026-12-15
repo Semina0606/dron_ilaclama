@@ -19,6 +19,7 @@ import {
 import { toast } from "sonner";
 import { CustomerFormDialog } from "@/components/customers/customer-form-dialog";
 import { CustomerPriceOverridesSection } from "@/components/customers/customer-price-overrides-section";
+import { CustomerStatementSection } from "@/components/customers/customer-statement-section";
 import { FieldFormDialog } from "@/components/customers/field-form-dialog";
 import { PortalInviteDialog } from "@/components/customers/portal-invite-dialog";
 import { OPERATION_STATUS_BADGE } from "@/components/operations/operation-status-helpers";
@@ -42,6 +43,7 @@ import type {
   CustomerDetailDTO,
   FieldDTO,
 } from "@/server/services/customer.service";
+import type { CustomerStatementDTO } from "@/server/services/finance-reports.service";
 import type { OperationDTO } from "@/server/services/operation-types";
 import type { CustomerPriceOverrideDTO } from "@/server/services/pricing.service";
 
@@ -73,11 +75,15 @@ export function CustomerDetailClient({
   userRole,
   operations,
   priceOverrides,
+  statement,
+  todayStr,
 }: {
   customer: CustomerDetailDTO;
   userRole: Role;
   operations: OperationDTO[];
   priceOverrides: CustomerPriceOverrideDTO[];
+  statement: CustomerStatementDTO | null;
+  todayStr: string;
 }) {
   const isAdmin = userRole === "ADMIN";
   const router = useRouter();
@@ -167,7 +173,7 @@ export function CustomerDetailClient({
               Özel Fiyat ({priceOverrides.length})
             </TabsTrigger>
           ) : null}
-          <TabsTrigger value="odemeler">Ödemeler</TabsTrigger>
+          {isAdmin ? <TabsTrigger value="odemeler">Ödemeler</TabsTrigger> : null}
         </TabsList>
 
         <TabsContent value="genel">
@@ -422,13 +428,15 @@ export function CustomerDetailClient({
           </TabsContent>
         ) : null}
 
-        <TabsContent value="odemeler">
-          <EmptyState
-            icon={CalendarClock}
-            title="Ödeme ve bakiye takibi Faz 6'da aktifleşecek"
-            description="Alacaklar, tahsilatlar, avans bakiyesi ve ekstre geçmişi Faz 6'da bu sekmede listelenecek."
-          />
-        </TabsContent>
+        {isAdmin && statement ? (
+          <TabsContent value="odemeler">
+            <CustomerStatementSection
+              statement={statement}
+              todayStr={todayStr}
+              onChanged={() => router.refresh()}
+            />
+          </TabsContent>
+        ) : null}
       </Tabs>
 
       <CustomerFormDialog

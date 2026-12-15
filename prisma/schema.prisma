@@ -69,6 +69,29 @@ enum QuoteStatus {
   EXPIRED
 }
 
+enum TransactionType {
+  INCOME
+  EXPENSE
+}
+
+enum PaymentMethod {
+  CASH
+  BANK_TRANSFER
+  CREDIT_CARD
+  CHECK
+}
+
+enum CheckStatus {
+  PENDING
+  CASHED
+  BOUNCED
+}
+
+enum TransactionStatus {
+  POSTED
+  DRAFT
+}
+
 model User {
   id                 String      @id @default(cuid())
   name               String
@@ -84,8 +107,12 @@ model User {
   sessions           Session[]
   accounts           Account[]
   twoFactors         TwoFactor[]
-  customer           Customer?
-  assignedOperations SprayingOperation[] @relation("OperationOperator")
+  customer                 Customer?
+  assignedOperations       SprayingOperation[] @relation("OperationOperator")
+  createdTransactions      Transaction[]       @relation("TransactionCreator")
+  createdRecurringExpenses RecurringExpense[]  @relation("RecurringExpenseCreator")
+  lockedPeriods            PeriodLock[]        @relation("PeriodLockLocker")
+  unlockedPeriods          PeriodLock[]        @relation("PeriodLockUnlocker")
 
   @@index([role])
   @@index([isActive])
@@ -193,7 +220,8 @@ model FileAsset {
   createdAt       DateTime         @default(now())
   updatedAt       DateTime         @updatedAt
   deletedAt       DateTime?
-  businessProfile BusinessProfile?
+  businessProfile    BusinessProfile?
+  transactionReceipt Transaction?     @relation("TransactionReceipt")
 
   @@index([ownerType, ownerId])
   @@index([uploadedById])
@@ -239,6 +267,8 @@ model Customer {
   priceOverrides CustomerPriceOverride[]
   quotes         Quote[]
   operations     SprayingOperation[]
+  receivables    Receivable[]
+  transactions   Transaction[]
 
   @@index([deletedAt])
   @@index([fullName])
@@ -431,6 +461,7 @@ model SprayingOperation {
   deletedAt          DateTime?
   createdAt          DateTime         @default(now())
   updatedAt          DateTime         @updatedAt
+  receivable         Receivable?
 
   @@index([customerId])
   @@index([operationDate])
@@ -438,4 +469,120 @@ model SprayingOperation {
   @@index([operatorId])
   @@index([fieldId])
   @@index([deletedAt])
+}
+
+model Receivable {
+  id          String            @id @default(cuid())
+  operationId String            @unique
+  operation   SprayingOperation @relation(fields: [operationId], references: [id], onDelete: Restrict)
+  customerId  String
+  customer    Customer          @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  totalAmount Decimal           @db.Decimal(12, 2)
+  dueType     PaymentDueType    @default(ON_DELIVERY)
+  dueDate     DateTime?         @db.Date
+  deletedAt   DateTime?
+  createdAt   DateTime          @default(now())
+  updatedAt   DateTime          @updatedAt
+  allocations Allocation[]
+
+  @@index([customerId])
+  @@index([dueDate])
+  @@index([dueType])
+  @@index([deletedAt])
+}
+
+model Transaction {
+  id                  String            @id @default(cuid())
+  type                TransactionType
+  status              TransactionStatus @default(POSTED)
+  category            String
+  amount              Decimal           @db.Decimal(12, 2)
+  date                DateTime          @db.Date
+  method              PaymentMethod     @default(CASH)
+  customerId          String?
+  customer            Customer?         @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  description         String            @default("")
+  receiptFileId       String?           @unique
+  receiptFile         FileAsset?        @relation("TransactionReceipt", fields: [receiptFileId], references: [id], onDelete: SetNull)
+  checkNo             String?
+  checkDueDate        DateTime?         @db.Date
+  checkStatus         CheckStatus?
+  reversesId          String?           @unique
+  reverses            Transaction?      @relation("TransactionReversal", fields: [reversesId], references: [id], onDelete: Restrict)
+  reversedBy          Transaction?      @relation("TransactionReversal")
+  reversalReason      String?
+  recurringExpenseId  String?
+  recurringExpense    RecurringExpense? @relation(fields: [recurringExpenseId], references: [id], onDelete: SetNull)
+  createdById         String?
+  createdBy           User?             @relation("TransactionCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  deletedAt           DateTime?
+  createdAt           DateTime          @default(now())
+  updatedAt           DateTime          @updatedAt
+  allocations         Allocation[]      @relation("AllocationTransaction")
+  reversedAllocations Allocation[]      @relation("AllocationReversalTx")
+
+  @@index([date])
+  @@index([type])
+  @@index([category])
+  @@index([customerId])
+  @@index([status])
+  @@index([checkStatus, checkDueDate])
+  @@index([deletedAt])
+}
+
+model Allocation {
+  id                    String       @id @default(cuid())
+  transactionId         String
+  transaction           Transaction  @relation("AllocationTransaction", fields: [transactionId], references: [id], onDelete: Restrict)
+  receivableId          String
+  receivable            Receivable   @relation(fields: [receivableId], references: [id], onDelete: Restrict)
+  amount                Decimal      @db.Decimal(12, 2)
+  reversedAt            DateTime?
+  reversalTransactionId String?
+  reversalTransaction   Transaction? @relation("AllocationReversalTx", fields: [reversalTransactionId], references: [id], onDelete: SetNull)
+  createdAt             DateTime     @default(now())
+
+  @@index([transactionId])
+  @@index([receivableId])
+  @@index([reversedAt])
+}
+
+model RecurringExpense {
+  id           String        @id @default(cuid())
+  title        String
+  category     String
+  amount       Decimal       @db.Decimal(12, 2)
+  method       PaymentMethod @default(BANK_TRANSFER)
+  dayOfMonth   Int
+  startsOn     DateTime      @db.Date
+  endsOn       DateTime?     @db.Date
+  lastRunOn    DateTime?     @db.Date
+  isActive     Boolean       @default(true)
+  description  String        @default("")
+  createdById  String?
+  createdBy    User?         @relation("RecurringExpenseCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  deletedAt    DateTime?
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+  transactions Transaction[]
+
+  @@index([isActive, dayOfMonth])
+  @@index([deletedAt])
+}
+
+model PeriodLock {
+  id           String    @id @default(cuid())
+  month        String    @unique
+  lockedById   String
+  lockedBy     User      @relation("PeriodLockLocker", fields: [lockedById], references: [id], onDelete: Restrict)
+  lockedAt     DateTime  @default(now())
+  note         String?
+  unlockedById String?
+  unlockedBy   User?     @relation("PeriodLockUnlocker", fields: [unlockedById], references: [id], onDelete: SetNull)
+  unlockedAt   DateTime?
+  unlockReason String?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  @@index([month])
 }

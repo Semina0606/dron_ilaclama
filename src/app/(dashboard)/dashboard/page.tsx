@@ -8,11 +8,11 @@ import {
 import {
   FlightSuitabilityCard,
   TodayPlanCard,
-  UpcomingPaymentsCard,
 } from "@/components/dashboard/bento-placeholders";
 import { HeroCard } from "@/components/dashboard/hero-card";
 import { RevenueChartCard } from "@/components/dashboard/revenue-chart-card";
 import { SetupWizardCard } from "@/components/dashboard/setup-wizard-card";
+import { UpcomingPaymentsWidget } from "@/components/dashboard/upcoming-payments-widget";
 import { KpiCard } from "@/components/shared/kpi-card";
 import { getIstanbulGreeting } from "@/lib/format";
 import { requireRole } from "@/server/dal/guards";
@@ -21,6 +21,8 @@ import {
   getOrCreateBusinessProfile,
 } from "@/server/services/business-profile.service";
 import { countActiveCustomers } from "@/server/services/customer.service";
+import { getAdminDashboardSnapshot } from "@/server/services/dashboard-kpi.service";
+import { getOrCreatePricingSettings } from "@/server/services/pricing.service";
 
 export const metadata: Metadata = {
   title: "Genel Bakış",
@@ -32,62 +34,95 @@ export default async function DashboardHomePage() {
   const greeting = getIstanbulGreeting();
   const firstName = (user.name || user.email).split(/\s+/)[0] ?? "Kullanıcı";
 
-  const setupSteps = isAdmin
-    ? deriveSetupWizardSteps(await getOrCreateBusinessProfile(), {
-        customerCount: await countActiveCustomers().catch(() => 0),
-        hasPricingConfig: false,
-      })
-    : [];
+  const [profile, customerCount, pricing, snapshot] = isAdmin
+    ? await Promise.all([
+        getOrCreateBusinessProfile(),
+        countActiveCustomers().catch(() => 0),
+        getOrCreatePricingSettings().catch(() => null),
+        getAdminDashboardSnapshot().catch(() => null),
+      ])
+    : [null, 0, null, null];
+
+  const hasPricingConfig = Boolean(
+    pricing &&
+      (Number(pricing.decareRate) > 0 || Number(pricing.hourlyRate) > 0),
+  );
+
+  const setupSteps =
+    isAdmin && profile
+      ? deriveSetupWizardSteps(profile, {
+          customerCount,
+          hasPricingConfig,
+        })
+      : [];
 
   return (
     <div className="space-y-5">
       <HeroCard
         greeting={greeting}
         firstName={firstName}
-        todayJobCount={null}
-        upcomingDueCount={null}
+        todayJobCount={snapshot ? snapshot.todayJobCount : null}
+        upcomingDueCount={snapshot ? snapshot.pendingReceivablesCount : null}
       />
 
       {isAdmin ? <SetupWizardCard steps={setupSteps} /> : null}
 
-      {/* Bento izgarasi: mobilde oncelik sirasi hero -> bugunun plani -> bekleyen odeme -> KPI -> grafik/ucus */}
       <div className="grid grid-cols-1 gap-5 md:grid-cols-12">
-        {isAdmin ? (
+        {isAdmin && snapshot ? (
           <div className="order-3 grid grid-cols-1 gap-5 sm:grid-cols-2 md:order-1 md:col-span-12 xl:grid-cols-4">
             <KpiCard
               label="Bu Ay Gelir"
-              href="/dashboard/finance?type=income"
+              amount={snapshot.monthIncome}
+              href="/dashboard/finance?type=INCOME&preset=this-month"
               icon={TrendingUp}
               tone="primary"
-              loading
+              sparkline={snapshot.incomeSparkline}
             />
             <KpiCard
               label="Bu Ay Gider"
-              href="/dashboard/finance?type=expense"
+              amount={snapshot.monthExpense}
+              href="/dashboard/finance?type=EXPENSE&preset=this-month"
               icon={Wallet}
               tone="danger"
-              loading
+              sparkline={snapshot.expenseSparkline}
             />
             <KpiCard
               label="Net Kâr / Marj"
-              href="/dashboard/reports"
+              amount={snapshot.monthNet}
+              href="/dashboard/finance?preset=this-month"
               icon={CheckCircle2}
               tone="info"
-              loading
+              sparkline={snapshot.netSparkline}
+              trend={
+                <span className="rounded-full bg-[var(--info-soft)] px-2.5 py-0.5 text-xs font-semibold tabular-nums text-[var(--info-ink)]">
+                  %{snapshot.monthMarginPercent.replace(".", ",")}
+                </span>
+              }
             />
             <KpiCard
-              label="Bekleyen Ödeme"
-              href="/dashboard/payments?status=pending"
+              label="Bekleyen Alacak"
+              amount={snapshot.pendingReceivablesTotal}
+              href="/dashboard/payments?status=OPEN"
               icon={Clock}
               tone="accent"
-              loading
+              trend={
+                snapshot.overdueReceivablesCount > 0 ? (
+                  <span className="rounded-full bg-[var(--danger-soft)] px-2.5 py-0.5 text-xs font-semibold tabular-nums text-[var(--danger-ink)]">
+                    {snapshot.overdueReceivablesCount} gecikmiş
+                  </span>
+                ) : (
+                  <span className="rounded-full bg-[var(--accent-soft)] px-2.5 py-0.5 text-xs font-semibold tabular-nums text-[var(--accent-ink)]">
+                    {snapshot.pendingReceivablesCount} kayıt
+                  </span>
+                )
+              }
             />
           </div>
         ) : null}
 
-        {isAdmin ? (
+        {isAdmin && snapshot ? (
           <div className="order-4 md:order-2 md:col-span-7">
-            <RevenueChartCard />
+            <RevenueChartCard monthlySeries={snapshot.monthlySeries} />
           </div>
         ) : null}
 
@@ -101,9 +136,14 @@ export default async function DashboardHomePage() {
           <TodayPlanCard />
         </div>
 
-        {isAdmin ? (
+        {isAdmin && snapshot ? (
           <div className="order-2 md:order-4 md:col-span-7">
-            <UpcomingPaymentsCard />
+            <UpcomingPaymentsWidget
+              upcomingReceivables={snapshot.upcomingReceivables}
+              agingTotals={snapshot.agingTotals}
+              dueSoonChecks={snapshot.dueSoonChecks}
+              draftExpenseCount={snapshot.draftExpenseCount}
+            />
           </div>
         ) : null}
 

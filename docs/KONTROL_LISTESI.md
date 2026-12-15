@@ -23,7 +23,7 @@ Her faz sonunda **yalnız ilgili bölümü** işaretle (hepsini yükleme).
 - [x] `Decimal` Client Component'e prop olarak geçmiyor.
 - [x] Prisma `findMany` sınırsız değil; N+1 yok.
 - [x] `proxy.ts` matcher statik dosyaları hariç tutuyor; yetki yalnız proxy'de değil.
-- [ ] Cron endpoint `Authorization: Bearer` + sabit-zamanlı karşılaştırma; her görev idempotent.
+- [x] Cron endpoint `Authorization: Bearer` + sabit-zamanlı karşılaştırma; her görev idempotent.
 - [x] `.env` değerleri `NEXT_PUBLIC_` ile sızmıyor; sırlar log'da yok.
 - [x] Seed'de sabit şifre yok; prod'da demo veri yok.
 - [x] Önbellek: kişisel/finansal yanıtlar `no-store`; PWA bunları cache'lemiyor.

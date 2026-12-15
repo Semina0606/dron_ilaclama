@@ -1,50 +1,27 @@
 "use client";
 
-import { useState } from "react";
+import dynamic from "next/dynamic";
+import Link from "next/link";
 import { BarChart3 } from "lucide-react";
-import { SegmentedControl } from "@/components/shared/segmented-control";
 import { Skeleton } from "@/components/ui/skeleton";
+import type { MonthlyCashflowPoint } from "@/server/services/finance-query.service";
 
-type PeriodKey = "week" | "month" | "year";
+const DynamicDashboardBar = dynamic(
+  () =>
+    import("@/components/dashboard/revenue-bar-inner").then(
+      (m) => m.RevenueBarInner,
+    ),
+  {
+    ssr: false,
+    loading: () => <Skeleton className="mt-4 h-48 w-full rounded-xl" />,
+  },
+);
 
-const PERIOD_OPTIONS = [
-  { value: "week", label: "Hafta" },
-  { value: "month", label: "Ay" },
-  { value: "year", label: "Yıl" },
-] as const;
+export interface RevenueChartCardProps {
+  monthlySeries?: MonthlyCashflowPoint[];
+}
 
-const PLACEHOLDER_BARS: Record<PeriodKey, readonly [number, number][]> = {
-  week: [
-    [40, 26],
-    [55, 32],
-    [48, 28],
-    [70, 35],
-    [60, 30],
-    [82, 42],
-    [64, 34],
-  ],
-  month: [
-    [45, 30],
-    [62, 35],
-    [80, 38],
-    [55, 33],
-    [92, 40],
-    [100, 42],
-  ],
-  year: [
-    [35, 22],
-    [50, 28],
-    [75, 40],
-    [90, 45],
-    [68, 36],
-    [52, 30],
-  ],
-};
-
-export function RevenueChartCard() {
-  const [period, setPeriod] = useState<PeriodKey>("month");
-  const bars = PLACEHOLDER_BARS[period];
-
+export function RevenueChartCard({ monthlySeries = [] }: RevenueChartCardProps) {
   return (
     <section className="rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--surface)] p-5 shadow-[var(--shadow)]">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -57,42 +34,22 @@ export function RevenueChartCard() {
               Gelir – Gider
             </h2>
             <p className="text-xs text-[var(--text-muted)]">
-              Faz 6 ile gerçek muhasebe verileri bağlanacak
+              Son 6 ayın kesinleşmiş nakit akışı
             </p>
           </div>
         </div>
 
-        <SegmentedControl
-          ariaLabel="Grafik dönemi"
-          options={PERIOD_OPTIONS}
-          value={period}
-          onChange={setPeriod}
-        />
+        <Link
+          href="/dashboard/finance"
+          className="inline-flex min-h-9 items-center rounded-[12px] border border-[var(--control-border)] px-3 text-xs font-semibold text-[var(--text)] transition-colors hover:bg-[var(--surface-2)]"
+        >
+          Detaylı Rapor
+        </Link>
       </div>
 
-      <div
-        role="img"
-        aria-label="Gelir ve gider grafiği yer tutucu iskeleti"
-        className="mt-5 flex h-44 items-end gap-3"
-      >
-        {bars.map(([inc, exp], idx) => (
-          <div
-            key={`${period}-${idx}`}
-            className="flex h-full flex-1 items-end gap-1.5"
-          >
-            <Skeleton
-              className="flex-1 rounded-t-[8px] rounded-b-[4px]"
-              style={{ height: `${inc}%` }}
-            />
-            <Skeleton
-              className="flex-1 rounded-t-[8px] rounded-b-[4px] opacity-70"
-              style={{ height: `${exp}%` }}
-            />
-          </div>
-        ))}
-      </div>
+      <DynamicDashboardBar data={monthlySeries} />
 
-      <div className="mt-4 flex flex-wrap items-center justify-between gap-3 text-xs text-[var(--text-muted)]">
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-3 text-xs text-[var(--text-muted)]">
         <div className="flex items-center gap-4">
           <span className="inline-flex items-center gap-1.5">
             <span
@@ -109,7 +66,7 @@ export function RevenueChartCard() {
             Gider
           </span>
         </div>
-        <span>Ön muhasebe verisi bekleniyor</span>
+        <span>Yalnız kesinleşmiş tahsilat ve giderler dahil</span>
       </div>
     </section>
   );

@@ -27,11 +27,11 @@ Drone/Battery ─ MaintenanceLog   ChemicalStock 1─N StockMovement   DayPlan 1
 | 5 | `CustomerPriceOverride` | customerId, hourlyRate?, decareRate?, validFrom `@db.Date`, validTo? `@db.Date`, note?, deletedAt? |
 | 5 | `Quote` | customerId?, fieldId?, leadName?, leadPhone?, pricingModel, estimatedDecare, estimatedDurationHours, estimatedTravelHours, billableTravel, hourlyRateSnapshot, decareRateSnapshot, vatRateSnapshot, vatModeSnapshot, priceSource, extraFee, extraFeeNote?, discount, subtotal, vatAmount, totalAmount, lines Json?, validUntil `@db.Date`, status (`DRAFT\|SENT\|ACCEPTED\|REJECTED\|EXPIRED`), notes?, createdById?, deletedAt? |
 | 5 | `SprayingOperation` | customerId, fieldId, appointmentId? unique, quoteId? unique, operatorId, operationDate `@db.Date`, durationHours, travelHours?, billableTravel, sprayedDecare, pricingModel (`PER_DECARE\|HOURLY\|HYBRID`), hourlyRateSnapshot, decareRateSnapshot, vatRateSnapshot, vatModeSnapshot, priceSource, extraFee, extraFeeNote?, discount, subtotal, vatAmount, totalAmount, dueType (`FIXED\|AT_HARVEST\|ON_DELIVERY`), paymentDueDate? `@db.Date`, chemicalSuppliedBy (`BUSINESS\|CUSTOMER`), status (`PLANNED\|IN_PROGRESS\|COMPLETED\|CANCELLED`), notes?, cancelReason?, completedAt?, deletedAt? |
-| 6 | `Receivable` | operationId unique, customerId, totalAmount, dueType `FIXED/AT_HARVEST/ON_DELIVERY`, dueDate?, deletedAt |
-| 6 | `Transaction` | type INCOME/EXPENSE, category, amount>0, date, method, customerId?, description, receiptFileId?, checkNo?, checkDueDate?, checkStatus?, reversesId?, deletedAt |
-| 6 | `Allocation` | transactionId, receivableId, amount>0 |
-| 6 | `RecurringExpense` | category, amount, dayOfMonth, startsOn, endsOn?, lastRunOn |
-| 6 | `PeriodLock` | month (yyyy-MM), lockedById, lockedAt |
+| 6 | `Receivable` | operationId unique, customerId, totalAmount, dueType `FIXED/AT_HARVEST/ON_DELIVERY`, dueDate? `@db.Date`, deletedAt? |
+| 6 | `Transaction` | type `INCOME/EXPENSE`, status `POSTED/DRAFT`, category, amount>0, date `@db.Date`, method `CASH/BANK_TRANSFER/CREDIT_CARD/CHECK`, customerId?, description, receiptFileId? unique, checkNo?, checkDueDate? `@db.Date`, checkStatus? `PENDING/CASHED/BOUNCED`, reversesId? unique, reversalReason?, recurringExpenseId?, createdById?, deletedAt? |
+| 6 | `Allocation` | transactionId, receivableId, amount>0, reversedAt?, reversalTransactionId? |
+| 6 | `RecurringExpense` | title, category, amount>0, method, dayOfMonth (1-28), startsOn `@db.Date`, endsOn? `@db.Date`, lastRunOn? `@db.Date`, isActive, description, createdById?, deletedAt? |
+| 6 | `PeriodLock` | month unique (`yyyy-MM`), lockedById, lockedAt, note?, unlockedById?, unlockedAt?, unlockReason? |
 | 7 | `MessageTemplate` | key, channel, body, active |
 | 7 | `ReminderSettings` (tek satır) | gün kuralları, sessiz saat, kanallar |
 | 7 | `NotificationLog` | customerId, channel, template, status, providerRef?, attempts, **dedupeKey unique** |

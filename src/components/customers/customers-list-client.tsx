@@ -25,7 +25,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { formatDecareTR } from "@/lib/date";
-import { formatPhoneTR } from "@/lib/format";
+import { formatMoneyTR, formatPhoneTR } from "@/lib/format";
 import { CUSTOMER_TAGS } from "@/lib/validators/customer";
 import { deleteCustomerAction } from "@/server/actions/customer.actions";
 import type { Role } from "@/server/dal/guards";
@@ -40,6 +40,7 @@ export interface CustomersListClientProps {
   initialTag: string;
   initialRegion: string;
   userRole: Role;
+  balances?: Record<string, { balance: string; isAdvance: boolean }>;
 }
 
 export function CustomersListClient({
@@ -48,6 +49,7 @@ export function CustomersListClient({
   initialTag,
   initialRegion,
   userRole,
+  balances = {},
 }: CustomersListClientProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -246,8 +248,34 @@ export function CustomersListClient({
                     <td className="px-4 py-3 text-right tabular-nums whitespace-nowrap text-[var(--text)]">
                       {item.fieldCount} tarla · {formatDecareTR(item.totalDecare)} da
                     </td>
-                    <td className="px-4 py-3 text-right tabular-nums whitespace-nowrap text-[var(--text-muted)]">
-                      —
+                    <td className="px-4 py-3 text-right tabular-nums-money">
+                      {!isAdmin ? (
+                        <span className="text-[var(--text-muted)]">—</span>
+                      ) : (() => {
+                        const b = balances[item.id];
+                        if (!b || b.balance === "0.00") {
+                          return (
+                            <span className="text-[var(--text-muted)]">
+                              0,00 ₺
+                            </span>
+                          );
+                        }
+                        if (b.isAdvance) {
+                          return (
+                            <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--info-soft)] px-2.5 py-0.5 text-xs font-bold text-[var(--info-ink)]">
+                              <span>Avans</span>
+                              <span>
+                                {formatMoneyTR(b.balance.replace(/^-/, ""))}
+                              </span>
+                            </span>
+                          );
+                        }
+                        return (
+                          <span className="font-bold text-[var(--accent-ink)]">
+                            {formatMoneyTR(b.balance)}
+                          </span>
+                        );
+                      })()}
                     </td>
                     <td className="px-4 py-3 text-right">
                       <div className="inline-flex items-center gap-1">
@@ -305,8 +333,29 @@ export function CustomersListClient({
                       {formatPhoneTR(item.phone)}
                     </p>
                   </div>
-                  <span className="shrink-0 text-xs font-semibold text-[var(--text-muted)]">
-                    Bakiye: —
+                  <span className="shrink-0 text-xs font-semibold tabular-nums-money">
+                    {!isAdmin ? (
+                      <span className="text-[var(--text-muted)]">Bakiye: —</span>
+                    ) : (() => {
+                      const b = balances[item.id];
+                      if (!b || b.balance === "0.00") {
+                        return (
+                          <span className="text-[var(--text-muted)]">0,00 ₺</span>
+                        );
+                      }
+                      if (b.isAdvance) {
+                        return (
+                          <span className="rounded-full bg-[var(--info-soft)] px-2 py-0.5 text-[var(--info-ink)]">
+                            Avans {formatMoneyTR(b.balance.replace(/^-/, ""))}
+                          </span>
+                        );
+                      }
+                      return (
+                        <span className="text-[var(--accent-ink)]">
+                          Borç {formatMoneyTR(b.balance)}
+                        </span>
+                      );
+                    })()}
                   </span>
                 </div>
                 <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--text-muted)]">

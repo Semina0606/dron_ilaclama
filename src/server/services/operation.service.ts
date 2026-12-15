@@ -18,6 +18,10 @@ import {
   type OperationPhotoDTO,
   type OperationStatusValue,
 } from "@/server/services/operation-types";
+import {
+  cancelReceivableForOperationInTx,
+  createReceivableForOperationInTx,
+} from "@/server/services/finance.service";
 import { resolveEffectiveRatesForCustomer } from "@/server/services/pricing.service";
 import {
   getSignedFileUrl,
@@ -310,10 +314,25 @@ export async function startOperationRecord(
 export async function completeOperationRecord(
   id: string,
   actor: SessionUser,
-): Promise<{ id: string; previousStatus: OperationStatusValue }> {
+): Promise<{
+  id: string;
+  customerId: string;
+  previousStatus: OperationStatusValue;
+  receivableId: string | null;
+}> {
   const existing = await db.sprayingOperation.findFirst({
     where: { id, deletedAt: null },
-    select: { id: true, operatorId: true, status: true, appointmentId: true },
+    select: {
+      id: true,
+      customerId: true,
+      operatorId: true,
+      status: true,
+      appointmentId: true,
+      totalAmount: true,
+      dueType: true,
+      paymentDueDate: true,
+      operationDate: true,
+    },
   });
   if (!existing) throw new AppError("NOT_FOUND", "Operasyon kaydı bulunamadı.");
   assertOperationActorAccess(existing, actor);
@@ -324,6 +343,7 @@ export async function completeOperationRecord(
     );
   }
 
+  let receivableId: string | null = null;
   await db.$transaction(async (tx) => {
     await tx.sprayingOperation.update({
       where: { id: existing.id },
@@ -335,19 +355,36 @@ export async function completeOperationRecord(
         data: { status: "COMPLETED" },
       });
     }
-    // TODO(FAZ6): Operasyon tamamlandığında aynı $transaction içinde Receivable (Alacak) oluştur.
+    const rec = await createReceivableForOperationInTx(tx, {
+      operationId: existing.id,
+      customerId: existing.customerId,
+      totalAmount: existing.totalAmount,
+      dueType: existing.dueType,
+      paymentDueDate: existing.paymentDueDate,
+      operationDate: existing.operationDate,
+    });
+    receivableId = rec?.id ?? null;
   });
 
-  return { id: existing.id, previousStatus: existing.status };
+  return {
+    id: existing.id,
+    customerId: existing.customerId,
+    previousStatus: existing.status,
+    receivableId,
+  };
 }
 
 export async function cancelOperationRecord(
   id: string,
   cancelReason: string,
-): Promise<{ id: string; previousStatus: OperationStatusValue }> {
+): Promise<{
+  id: string;
+  customerId: string;
+  previousStatus: OperationStatusValue;
+}> {
   const existing = await db.sprayingOperation.findFirst({
     where: { id, deletedAt: null },
-    select: { id: true, status: true },
+    select: { id: true, customerId: true, status: true },
   });
   if (!existing) throw new AppError("NOT_FOUND", "Operasyon kaydı bulunamadı.");
   if (existing.status === "CANCELLED") {
@@ -355,14 +392,19 @@ export async function cancelOperationRecord(
   }
 
   await db.$transaction(async (tx) => {
+    await cancelReceivableForOperationInTx(tx, existing.id);
     await tx.sprayingOperation.update({
       where: { id: existing.id },
       data: { status: "CANCELLED", cancelReason },
     });
-    // TODO(FAZ6-8): İptalde ilişkili Alacak (Faz 6) ve stok hareketleri (Faz 8) ters kayıt ile geri alınır.
+    // TODO(FAZ8): İptalde ilişkili stok hareketleri (Faz 8) ters kayıt ile geri alınır.
   });
 
-  return { id: existing.id, previousStatus: existing.status };
+  return {
+    id: existing.id,
+    customerId: existing.customerId,
+    previousStatus: existing.status,
+  };
 }
 
 export async function uploadOperationPhotoRecord(params: {

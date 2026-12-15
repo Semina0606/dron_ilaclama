@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { CustomersListClient } from "@/components/customers/customers-list-client";
 import { requireRole } from "@/server/dal/guards";
 import { listCustomers } from "@/server/services/customer.service";
+import { getCustomerBalancesMap } from "@/server/services/finance-reports.service";
 
 export const metadata: Metadata = {
   title: "Müşteriler & Tarlalar",
@@ -32,6 +33,18 @@ export default async function CustomersPage({ searchParams }: CustomersPageProps
     region,
   });
 
+  const balancesRecord: Record<string, { balance: string; isAdvance: boolean }> =
+    {};
+  if (user.role === "ADMIN" && data.items.length > 0) {
+    const map = await getCustomerBalancesMap(data.items.map((i) => i.id));
+    for (const [custId, info] of map.entries()) {
+      balancesRecord[custId] = {
+        balance: info.balance,
+        isAdvance: info.isAdvance,
+      };
+    }
+  }
+
   return (
     <CustomersListClient
       data={data}
@@ -39,6 +52,7 @@ export default async function CustomersPage({ searchParams }: CustomersPageProps
       initialTag={tag}
       initialRegion={region}
       userRole={user.role}
+      balances={balancesRecord}
     />
   );
 }

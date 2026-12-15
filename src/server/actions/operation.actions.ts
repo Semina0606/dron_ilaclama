@@ -1,7 +1,11 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
 import { z } from "zod";
+import {
+  DASHBOARD_CACHE_TAG,
+  FINANCE_CACHE_TAG,
+} from "@/lib/finance-constants";
 import {
   cancelOperationSchema,
   completeOperationSchema,
@@ -178,12 +182,17 @@ const completeOperationHandler = safeAction({
       entity: "SprayingOperation",
       entityId: result.id,
       oldData: { status: result.previousStatus },
-      newData: { status: "COMPLETED" },
+      newData: { status: "COMPLETED", receivableId: result.receivableId },
     });
 
+    revalidateTag(FINANCE_CACHE_TAG, "max");
+    revalidateTag(DASHBOARD_CACHE_TAG, "max");
     revalidatePath("/dashboard");
     revalidatePath("/dashboard/operations");
     revalidatePath("/dashboard/appointments");
+    revalidatePath("/dashboard/finance");
+    revalidatePath("/dashboard/payments");
+    revalidatePath(`/dashboard/customers/${result.customerId}`);
     return { id: result.id };
   },
 });
@@ -208,8 +217,13 @@ const cancelOperationHandler = safeAction({
       newData: { status: "CANCELLED", cancelReason: input.cancelReason },
     });
 
+    revalidateTag(FINANCE_CACHE_TAG, "max");
+    revalidateTag(DASHBOARD_CACHE_TAG, "max");
     revalidatePath("/dashboard");
     revalidatePath("/dashboard/operations");
+    revalidatePath("/dashboard/finance");
+    revalidatePath("/dashboard/payments");
+    revalidatePath(`/dashboard/customers/${result.customerId}`);
     return { id: result.id };
   },
 });
