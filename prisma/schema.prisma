@@ -13,6 +13,25 @@ enum Role {
   CUSTOMER
 }
 
+enum AppointmentTimeSlot {
+  MORNING
+  NOON
+  AFTERNOON
+}
+
+enum AppointmentStatus {
+  PENDING
+  APPROVED
+  COMPLETED
+  CANCELLED
+}
+
+enum AppointmentSource {
+  ADMIN
+  PORTAL
+  PUBLIC
+}
+
 model User {
   id                 String      @id @default(cuid())
   name               String
@@ -28,6 +47,7 @@ model User {
   sessions           Session[]
   accounts           Account[]
   twoFactors         TwoFactor[]
+  customer           Customer?
 
   @@index([role])
   @@index([isActive])
@@ -151,9 +171,111 @@ model BusinessProfile {
   iban          String     @default("")
   logoFileId    String?    @unique
   logoFile      FileAsset? @relation(fields: [logoFileId], references: [id], onDelete: SetNull)
-  smsSignature  String     @default("")
-  dailyCapacity Int        @default(1)
-  closedDays    Int[]      @default([])
-  createdAt     DateTime   @default(now())
-  updatedAt     DateTime   @updatedAt
+  smsSignature      String     @default("")
+  dailyCapacity     Int        @default(3)
+  slotCapacity      Int        @default(1)
+  closedDays        Int[]      @default([])
+  cancelCutoffHours Int        @default(24)
+  createdAt         DateTime   @default(now())
+  updatedAt         DateTime   @updatedAt
+}
+
+model Customer {
+  id             String                 @id @default(cuid())
+  userId         String?                @unique
+  user           User?                  @relation(fields: [userId], references: [id], onDelete: SetNull)
+  fullName       String
+  phone          String
+  email          String?
+  region         String                 @default("")
+  tags           String[]               @default([])
+  notes          String                 @default("")
+  reminderOptOut Boolean                @default(false)
+  consentAt      DateTime?
+  deletedAt      DateTime?
+  createdAt      DateTime               @default(now())
+  updatedAt      DateTime               @updatedAt
+  fields         Field[]
+  appointments   Appointment[]
+  portalInvites  CustomerPortalInvite[]
+
+  @@index([deletedAt])
+  @@index([fullName])
+  @@index([phone])
+  @@index([region])
+}
+
+model CustomerPortalInvite {
+  id          String    @id @default(cuid())
+  customerId  String
+  customer    Customer  @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  email       String
+  tokenHash   String    @unique
+  expiresAt   DateTime
+  usedAt      DateTime?
+  createdById String?
+  createdAt   DateTime  @default(now())
+
+  @@index([customerId])
+  @@index([expiresAt])
+}
+
+model Field {
+  id                    String        @id @default(cuid())
+  customerId            String
+  customer              Customer      @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  name                  String
+  areaDecare            Decimal       @db.Decimal(10, 2)
+  cropType              String
+  locationText          String        @default("")
+  lat                   Decimal?      @db.Decimal(9, 6)
+  lng                   Decimal?      @db.Decimal(9, 6)
+  sensitiveNeighborNote String?
+  deletedAt             DateTime?
+  createdAt             DateTime      @default(now())
+  updatedAt             DateTime      @updatedAt
+  appointments          Appointment[]
+
+  @@index([customerId])
+  @@index([deletedAt])
+}
+
+model Appointment {
+  id              String              @id @default(cuid())
+  customerId      String?
+  customer        Customer?           @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  fieldId         String?
+  field           Field?              @relation(fields: [fieldId], references: [id], onDelete: SetNull)
+  date            DateTime            @db.Date
+  timeSlot        AppointmentTimeSlot
+  estimatedDecare Decimal             @db.Decimal(10, 2)
+  serviceType     String              @default("Dron İlaçlama")
+  status          AppointmentStatus   @default(PENDING)
+  source          AppointmentSource   @default(ADMIN)
+  cancelReason    String?
+  preferredNote   String?
+  leadFullName    String?
+  leadPhone       String?
+  leadEmail       String?
+  leadRegion      String?
+  deletedAt       DateTime?
+  createdAt       DateTime            @default(now())
+  updatedAt       DateTime            @updatedAt
+
+  @@index([date])
+  @@index([status])
+  @@index([customerId])
+  @@index([date, timeSlot, status])
+  @@index([deletedAt])
+}
+
+model BlockedDate {
+  id          String   @id @default(cuid())
+  date        DateTime @unique @db.Date
+  reason      String
+  createdById String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([date])
 }

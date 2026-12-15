@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
 import { DashboardShell } from "@/components/layout/DashboardShell";
 import { getCurrentUser } from "@/server/dal/guards";
+import { countPendingAppointments } from "@/server/services/appointment-query.service";
 
 export const dynamic = "force-dynamic";
 
@@ -26,6 +27,8 @@ export default async function DashboardLayout({
     redirect("/portal");
   }
 
+  const pendingAppointments = await countPendingAppointments().catch(() => 0);
+
   return (
     <DashboardShell
       user={{
@@ -34,7 +37,7 @@ export default async function DashboardLayout({
         role: user.role,
         mustChangePassword: Boolean(user.mustChangePassword),
       }}
-      pendingAppointments={0}
+      pendingAppointments={pendingAppointments}
       notificationCount={0}
     >
       {children}

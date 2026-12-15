@@ -20,6 +20,7 @@ import {
   deriveSetupWizardSteps,
   getOrCreateBusinessProfile,
 } from "@/server/services/business-profile.service";
+import { countActiveCustomers } from "@/server/services/customer.service";
 
 export const metadata: Metadata = {
   title: "Genel Bakış",
@@ -32,7 +33,10 @@ export default async function DashboardHomePage() {
   const firstName = (user.name || user.email).split(/\s+/)[0] ?? "Kullanıcı";
 
   const setupSteps = isAdmin
-    ? deriveSetupWizardSteps(await getOrCreateBusinessProfile())
+    ? deriveSetupWizardSteps(await getOrCreateBusinessProfile(), {
+        customerCount: await countActiveCustomers().catch(() => 0),
+        hasPricingConfig: false,
+      })
     : [];
 
   return (

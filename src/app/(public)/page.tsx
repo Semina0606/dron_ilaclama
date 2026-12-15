@@ -1,4 +1,5 @@
 import Image from "next/image";
+import Link from "next/link";
 
 export default function HomePage() {
   return (
@@ -19,9 +20,22 @@ export default function HomePage() {
         Dron İlaçlama Yönetim ve Ön Muhasebe Platformu
       </h1>
       <p className="mt-3 max-w-xl text-base text-[var(--text-muted)]">
-        Tarlanızın ilaçlaması, randevularınız ve hesabınız tek yerde. Altyapı
-        kurulumu tamamlandı.
+        Tarlanızın ilaçlaması, randevularınız ve hesabınız tek yerde.
       </p>
+      <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
+        <Link
+          href="/randevu"
+          className="inline-flex min-h-11 items-center justify-center rounded-full bg-[var(--primary)] px-6 text-sm font-semibold text-white shadow-sm hover:opacity-95"
+        >
+          Randevu Talebi Oluştur
+        </Link>
+        <Link
+          href="/login"
+          className="inline-flex min-h-11 items-center justify-center rounded-full border border-[var(--border)] bg-[var(--surface)] px-6 text-sm font-semibold text-[var(--text)] hover:bg-[var(--surface-2)]"
+        >
+          Panel / Portal Girişi
+        </Link>
+      </div>
     </main>
   );
 }

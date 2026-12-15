@@ -16,18 +16,18 @@ Her faz sonunda **yalnız ilgili bölümü** işaretle (hepsini yükleme).
 - [x] Para rakamı alt satıra kırılmıyor; sağa hizalı, `tabular-nums`.
 
 ## Tarih / saat / biçim
-- [ ] Vade/randevu günü `@db.Date`; "bugün" hesabı `Europe/Istanbul`'a göre (UTC gece yarısı hatası yok).
-- [ ] `tr-TR` biçim; ş ğ ı İ ö ü ç ekranda, e-postada, SMS'te, PDF'te, Excel'de doğru.
+- [x] Vade/randevu günü `@db.Date`; "bugün" hesabı `Europe/Istanbul`'a göre (UTC gece yarısı hatası yok).
+- [x] `tr-TR` biçim; ş ğ ı İ ö ü ç ekranda, e-postada, SMS'te, PDF'te, Excel'de doğru.
 
 ## Sık yapılan hatalar (bilerek kontrol et)
-- [ ] `Decimal` Client Component'e prop olarak geçmiyor.
-- [ ] Prisma `findMany` sınırsız değil; N+1 yok.
+- [x] `Decimal` Client Component'e prop olarak geçmiyor.
+- [x] Prisma `findMany` sınırsız değil; N+1 yok.
 - [x] `proxy.ts` matcher statik dosyaları hariç tutuyor; yetki yalnız proxy'de değil.
 - [ ] Cron endpoint `Authorization: Bearer` + sabit-zamanlı karşılaştırma; her görev idempotent.
 - [x] `.env` değerleri `NEXT_PUBLIC_` ile sızmıyor; sırlar log'da yok.
 - [x] Seed'de sabit şifre yok; prod'da demo veri yok.
-- [ ] Önbellek: kişisel/finansal yanıtlar `no-store`; PWA bunları cache'lemiyor.
-- [ ] Silme = soft delete/ters kayıt; kilitli dönemde yazma engelli.
+- [x] Önbellek: kişisel/finansal yanıtlar `no-store`; PWA bunları cache'lemiyor.
+- [x] Silme = soft delete/ters kayıt; kilitli dönemde yazma engelli.
 
 ## Faz sonu komutu
 `npx prisma validate && npx tsc --noEmit && npm run lint && npm run test && npm run build`

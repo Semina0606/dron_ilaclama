@@ -15,13 +15,14 @@ Drone/Battery ─ MaintenanceLog   ChemicalStock 1─N StockMovement   DayPlan 1
 |---|---|---|
 | 1 | `AuditLog` | userId?, action, entity, entityId, oldData, newData, ip |
 | 1 | `RateLimit` | key unique, count, resetAt |
-| 1 | `BusinessProfile` (tek satır) | singletonKey unique, companyName, phone, address, iban, logoFileId?, smsSignature, dailyCapacity, closedDays[] |
+| 1 | `BusinessProfile` (tek satır) | singletonKey unique, companyName, phone, address, iban, logoFileId?, smsSignature, dailyCapacity, slotCapacity, closedDays[], cancelCutoffHours |
 | 1 | `FileAsset` | ownerType, ownerId, storageKey unique, mime, size, uploadedById, deletedAt? |
 | 2 | `User` · `Session` · `Account` · `Verification` · `TwoFactor` (Better Auth) | User: email unique, name, emailVerified, image?, role (`ADMIN\|OPERATOR\|CUSTOMER`), mustChangePassword, isActive, twoFactorEnabled; Session: token unique, expiresAt, userId, ipAddress?, userAgent?; Account: providerId, accountId, password?, userId; Verification: identifier, value, expiresAt; TwoFactor: userId unique, secret, backupCodes |
-| 4 | `Customer` | userId? unique, fullName, phone, email?, region, tags[], notes, reminderOptOut, consentAt, deletedAt |
-| 4 | `Field` | customerId, name, areaDecare, cropType, lat?, lng?, sensitiveNeighborNote?, deletedAt |
-| 4 | `Appointment` | customerId, fieldId, date, timeSlot, estimatedDecare, status, source, cancelReason? |
-| 4 | `BlockedDate` | date, reason (tatil/bakım/kapalı gün) |
+| 4 | `Customer` | userId? unique, fullName, phone, email?, region, tags[], notes, reminderOptOut, consentAt?, deletedAt? |
+| 4 | `CustomerPortalInvite` | customerId, email, tokenHash unique, expiresAt, usedAt?, createdById? |
+| 4 | `Field` | customerId, name, areaDecare, cropType, locationText, lat?, lng?, sensitiveNeighborNote?, deletedAt? |
+| 4 | `Appointment` | customerId?, fieldId?, date, timeSlot, estimatedDecare, serviceType, status, source, cancelReason?, preferredNote?, leadFullName?, leadPhone?, leadEmail?, leadRegion?, deletedAt? |
+| 4 | `BlockedDate` | date unique, reason, createdById? (tatil/bakım/kapalı gün) |
 | 5 | `PricingSettings` (tek satır) | hourlyRate, decareRate, vatRate, vatMode |
 | 5 | `CustomerPriceOverride` | customerId, hourlyRate?, decareRate?, validFrom, validTo? |
 | 5 | `Quote` | customerId?/leadName, lines Json, subtotal…total, validUntil, status |

@@ -28,6 +28,9 @@ export interface BusinessProfileDTO {
   logoFileId: string | null;
   logoUrl: string | null;
   dailyCapacity: number;
+  slotCapacity: number;
+  cancelCutoffHours: number;
+  closedDays: number[];
 }
 
 export function deriveSetupWizardSteps(
@@ -115,6 +118,9 @@ export async function getBusinessProfileForUser(
     logoFileId: profile.logoFileId,
     logoUrl,
     dailyCapacity: profile.dailyCapacity,
+    slotCapacity: profile.slotCapacity,
+    cancelCutoffHours: profile.cancelCutoffHours,
+    closedDays: profile.closedDays,
   };
 }
 

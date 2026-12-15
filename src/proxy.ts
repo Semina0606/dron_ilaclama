@@ -6,6 +6,7 @@ const NOINDEX_PREFIXES = [
   "/login",
   "/sifremi-unuttum",
   "/sifre-sifirla",
+  "/davet",
 ];
 const PROTECTED_PREFIXES = ["/dashboard", "/portal"];
 const SESSION_COOKIE_NAMES = [
@@ -17,12 +18,13 @@ function buildCsp(nonce: string, isProd: boolean): string {
   const directives = [
     "default-src 'self'",
     isProd
-      ? `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'`
-      : `script-src 'self' 'nonce-${nonce}'`,
+      ? `script-src 'self' 'nonce-${nonce}' 'strict-dynamic' https://challenges.cloudflare.com`
+      : `script-src 'self' 'nonce-${nonce}' https://challenges.cloudflare.com`,
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data: blob: https:",
     "font-src 'self'",
-    "connect-src 'self'",
+    "connect-src 'self' https://challenges.cloudflare.com",
+    "frame-src https://challenges.cloudflare.com",
     "object-src 'none'",
     "base-uri 'self'",
     "form-action 'self'",

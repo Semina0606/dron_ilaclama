@@ -20,45 +20,37 @@ export interface CommandSearchResult {
   customers: CommandSearchCustomer[];
 }
 
-function maskEmail(email: string): string {
-  const [local, domain] = email.split("@");
-  if (!local || !domain) return "***";
-  const visible = local.slice(0, 2);
-  return `${visible}***@${domain}`;
-}
-
 const searchCommandPaletteHandler = safeAction({
   schema: searchInputSchema,
   roles: ["ADMIN", "OPERATOR"],
   handler: async ({ input }): Promise<CommandSearchResult> => {
     const q = input.query;
+    const digits = q.replace(/\D/g, "");
 
-    // Customer tablosu Faz 4'te eklenecek; simdilik aktif CUSTOMER kullanicilari aranir.
-    const users = await db.user.findMany({
+    const rows = await db.customer.findMany({
       where: {
-        role: "CUSTOMER",
-        isActive: true,
+        deletedAt: null,
         OR: [
-          { name: { contains: q, mode: "insensitive" } },
-          { email: { contains: q, mode: "insensitive" } },
+          { fullName: { contains: q, mode: "insensitive" } },
+          { region: { contains: q, mode: "insensitive" } },
+          ...(digits.length >= 3 ? [{ phone: { contains: digits } }] : []),
         ],
       },
       select: {
         id: true,
-        name: true,
-        email: true,
+        fullName: true,
+        phone: true,
+        region: true,
       },
-      orderBy: { name: "asc" },
+      orderBy: { fullName: "asc" },
       take: 8,
     });
 
-    const customers: CommandSearchCustomer[] = users.map((item) => ({
+    const customers: CommandSearchCustomer[] = rows.map((item) => ({
       id: item.id,
-      name: item.name || "Müşteri",
-      maskedContact: item.email.includes("@")
-        ? maskEmail(item.email)
-        : maskPhoneTR(item.email),
-      href: "/dashboard/customers",
+      name: item.fullName,
+      maskedContact: `${maskPhoneTR(item.phone)} · ${item.region}`,
+      href: `/dashboard/customers/${item.id}`,
     }));
 
     return { customers };

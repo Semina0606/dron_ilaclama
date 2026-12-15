@@ -18,10 +18,9 @@ interface PortalTab {
 
 const PORTAL_TABS: readonly PortalTab[] = [
   {
-    href: "/portal",
+    href: "/portal/randevular",
     label: "Randevularım",
     icon: "appointments",
-    exact: true,
   },
   {
     href: "/portal/payments",

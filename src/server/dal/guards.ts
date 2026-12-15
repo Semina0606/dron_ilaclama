@@ -129,13 +129,22 @@ export async function requireRole(
   return user;
 }
 
+export async function resolveCustomerIdByUserId(
+  userId: string,
+): Promise<string | null> {
+  const customer = await db.customer.findFirst({
+    where: { userId, deletedAt: null },
+    select: { id: true },
+  });
+  return customer?.id ?? null;
+}
+
 export async function requireCustomerId(
   resolver: CustomerIdResolver | null = registeredCustomerIdResolver,
 ): Promise<{ user: SessionUser; customerId: string }> {
   const user = await requireRole(["CUSTOMER"]);
-  const resolved = resolver
-    ? await resolver(user.id)
-    : (user.customerId ?? null);
+  const activeResolver = resolver ?? resolveCustomerIdByUserId;
+  const resolved = await activeResolver(user.id);
 
   if (!resolved) {
     throw new AuthError(
