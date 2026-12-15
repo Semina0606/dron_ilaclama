@@ -4,6 +4,10 @@ import { hashPassword } from "better-auth/crypto";
 import { Pool } from "pg";
 import { PrismaClient } from "../src/generated/prisma/client";
 import { emailSchema, newPasswordSchema } from "../src/lib/validators/auth";
+import {
+  MESSAGE_TEMPLATE_KEYS,
+  MESSAGE_TEMPLATE_META,
+} from "../src/lib/notification-templates";
 
 async function upsertCredentialUser(
   prisma: PrismaClient,
@@ -91,6 +95,33 @@ async function main(): Promise<void> {
         ? "İlk yönetici hesabı oluşturuldu (mustChangePassword=true)."
         : "Yönetici hesabı zaten mevcut; değişiklik yapılmadı.",
     );
+
+    await prisma.reminderSettings.upsert({
+      where: { singletonKey: "default" },
+      update: {},
+      create: { singletonKey: "default" },
+    });
+
+    const channels = ["SMS", "EMAIL", "WHATSAPP_LINK"] as const;
+    const defaultTemplates = MESSAGE_TEMPLATE_KEYS.flatMap((key) => {
+      const meta = MESSAGE_TEMPLATE_META[key];
+      return channels.map((channel) => ({
+        key,
+        channel,
+        subject: channel === "EMAIL" ? meta.defaultSubject : null,
+        body:
+          channel === "SMS"
+            ? meta.defaultSmsBody
+            : channel === "EMAIL"
+              ? meta.defaultEmailBody
+              : meta.defaultWhatsappBody,
+        active: true,
+      }));
+    });
+    await prisma.messageTemplate.createMany({
+      data: defaultTemplates,
+      skipDuplicates: true,
+    });
 
     if (process.env.NODE_ENV === "development") {
       await prisma.businessProfile.upsert({

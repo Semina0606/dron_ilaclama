@@ -92,7 +92,7 @@ export async function createAppointmentRecord(params: {
         status: true,
         leadFullName: true,
         leadEmail: true,
-        customer: { select: { fullName: true, email: true } },
+        customer: { select: { fullName: true, email: true, userId: true } },
         field: { select: { name: true } },
       },
     });
@@ -101,6 +101,8 @@ export async function createAppointmentRecord(params: {
   await notifyAppointmentStatus({
     to: created.customer?.email ?? created.leadEmail ?? null,
     customerName: created.customer?.fullName ?? created.leadFullName ?? "Müşteri",
+    customerUserId: created.customer?.userId ?? null,
+    appointmentId: created.id,
     status: created.status,
     dateStr: toDateOnlyString(created.date),
     timeSlot: created.timeSlot,
@@ -121,7 +123,7 @@ export async function approveAppointmentRecord(id: string) {
         status: true,
         leadFullName: true,
         leadEmail: true,
-        customer: { select: { fullName: true, email: true } },
+        customer: { select: { fullName: true, email: true, userId: true } },
         field: { select: { name: true } },
       },
     });
@@ -152,6 +154,8 @@ export async function approveAppointmentRecord(id: string) {
   await notifyAppointmentStatus({
     to: updated.customer?.email ?? updated.leadEmail ?? null,
     customerName: updated.customer?.fullName ?? updated.leadFullName ?? "Müşteri",
+    customerUserId: updated.customer?.userId ?? null,
+    appointmentId: updated.id,
     status: "APPROVED",
     dateStr: toDateOnlyString(updated.date),
     timeSlot: updated.timeSlot,
@@ -182,7 +186,7 @@ export async function rescheduleAppointmentRecord(params: {
         status: true,
         leadFullName: true,
         leadEmail: true,
-        customer: { select: { fullName: true, email: true } },
+        customer: { select: { fullName: true, email: true, userId: true } },
         field: { select: { name: true } },
       },
     });
@@ -248,6 +252,8 @@ export async function rescheduleAppointmentRecord(params: {
       updated.existing.customer?.fullName ??
       updated.existing.leadFullName ??
       "Müşteri",
+    customerUserId: updated.existing.customer?.userId ?? null,
+    appointmentId: updated.existing.id,
     status: updated.nextStatus,
     dateStr: params.dateStr,
     timeSlot: params.timeSlot,
@@ -276,7 +282,7 @@ export async function cancelAppointmentRecord(params: {
       status: true,
       leadFullName: true,
       leadEmail: true,
-      customer: { select: { fullName: true, email: true } },
+      customer: { select: { fullName: true, email: true, userId: true } },
       field: { select: { name: true } },
     },
   });
@@ -325,6 +331,8 @@ export async function cancelAppointmentRecord(params: {
     to: existing.customer?.email ?? existing.leadEmail ?? null,
     customerName:
       existing.customer?.fullName ?? existing.leadFullName ?? "Müşteri",
+    customerUserId: existing.customer?.userId ?? null,
+    appointmentId: existing.id,
     status: "CANCELLED",
     dateStr: toDateOnlyString(existing.date),
     timeSlot: existing.timeSlot,

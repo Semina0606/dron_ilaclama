@@ -34,6 +34,11 @@ export const serverEnvSchema = z.object({
   S3_SECRET_ACCESS_KEY: z.string().min(1).optional(),
   TURNSTILE_SECRET_KEY: z.string().min(1).optional(),
   CRON_SECRET: z.string().min(16).optional(),
+  SMS_PROVIDER: z.enum(["console", "netgsm"]).default("console"),
+  NETGSM_USERCODE: z.string().min(1).optional(),
+  NETGSM_PASSWORD: z.string().min(1).optional(),
+  NETGSM_MSGHEADER: z.string().min(1).optional(),
+  SMS_WEBHOOK_SECRET: z.string().min(16).optional(),
 });
 
 export const storageEnvSchema = z.object({

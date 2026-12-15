@@ -2,14 +2,14 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Building2, ShieldCheck, Users } from "lucide-react";
+import { Bell, Building2, ShieldCheck, Users } from "lucide-react";
 import { cn } from "cn";
 import type { Role } from "@/server/dal/guards";
 
 interface SettingsTab {
   href: string;
   label: string;
-  icon: "profile" | "security" | "users";
+  icon: "profile" | "security" | "users" | "notifications";
   exact?: boolean;
   adminOnly?: boolean;
 }
@@ -33,6 +33,12 @@ const TABS: readonly SettingsTab[] = [
     icon: "users",
     adminOnly: true,
   },
+  {
+    href: "/dashboard/settings/notifications",
+    label: "Bildirim & Şablonlar",
+    icon: "notifications",
+    adminOnly: true,
+  },
 ];
 
 function TabIcon({ icon }: { icon: SettingsTab["icon"] }) {
@@ -43,6 +49,8 @@ function TabIcon({ icon }: { icon: SettingsTab["icon"] }) {
       return <ShieldCheck className="size-4 shrink-0" aria-hidden="true" />;
     case "users":
       return <Users className="size-4 shrink-0" aria-hidden="true" />;
+    case "notifications":
+      return <Bell className="size-4 shrink-0" aria-hidden="true" />;
   }
 }
 

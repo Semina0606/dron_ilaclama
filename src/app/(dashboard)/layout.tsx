@@ -4,6 +4,10 @@ import type { ReactNode } from "react";
 import { DashboardShell } from "@/components/layout/DashboardShell";
 import { getCurrentUser } from "@/server/dal/guards";
 import { countPendingAppointments } from "@/server/services/appointment-query.service";
+import {
+  countUnreadInAppNotifications,
+  listUserInAppNotifications,
+} from "@/server/services/in-app-notification.service";
 
 export const dynamic = "force-dynamic";
 
@@ -27,7 +31,11 @@ export default async function DashboardLayout({
     redirect("/portal");
   }
 
-  const pendingAppointments = await countPendingAppointments().catch(() => 0);
+  const [pendingAppointments, unreadCount, notifications] = await Promise.all([
+    countPendingAppointments().catch(() => 0),
+    countUnreadInAppNotifications(user.id).catch(() => 0),
+    listUserInAppNotifications(user.id, 15).catch(() => []),
+  ]);
 
   return (
     <DashboardShell
@@ -38,7 +46,8 @@ export default async function DashboardLayout({
         mustChangePassword: Boolean(user.mustChangePassword),
       }}
       pendingAppointments={pendingAppointments}
-      notificationCount={0}
+      notificationCount={unreadCount}
+      notifications={notifications}
     >
       {children}
     </DashboardShell>

@@ -10,6 +10,10 @@ import {
 } from "@/lib/date";
 import { AppError } from "@/server/action";
 import { sendAppointmentStatusEmail } from "@/server/services/customer-mail.service";
+import {
+  createInAppNotificationForUser,
+  notifyStaffInApp,
+} from "@/server/services/in-app-notification.service";
 
 export interface AppointmentDTO {
   id: string;
@@ -155,20 +159,48 @@ export async function runWithCapacityLock<T>(
 export async function notifyAppointmentStatus(params: {
   to: string | null;
   customerName: string;
+  customerUserId?: string | null;
+  appointmentId?: string;
   status: AppointmentDTO["status"];
   dateStr: string;
   timeSlot: AppointmentTimeSlotKey;
   fieldName?: string | null;
   note?: string | null;
 }) {
-  // TODO(FAZ7): InAppNotification kaydı oluştur (admin & müşteri uygulama içi bildirimleri)
+  const dateLabel = formatDateTR(params.dateStr);
+  const slotLabel = TIME_SLOT_CONFIG[params.timeSlot].label;
+  const statusLabel = STATUS_LABELS_TR[params.status];
+
+  if (params.status === "PENDING") {
+    await notifyStaffInApp({
+      roles: ["ADMIN", "OPERATOR"],
+      type: "APPOINTMENT_REQUEST",
+      title: `Yeni randevu talebi: ${params.customerName}`,
+      body: `${dateLabel} · ${slotLabel}${params.fieldName ? ` · ${params.fieldName}` : ""}`,
+      href: "/dashboard/appointments",
+      dedupeKeyBase: params.appointmentId
+        ? `appt_req:${params.appointmentId}`
+        : undefined,
+    }).catch(() => undefined);
+  }
+
+  if (params.customerUserId) {
+    await createInAppNotificationForUser({
+      userId: params.customerUserId,
+      type: "APPOINTMENT_STATUS",
+      title: `Randevu durumu: ${statusLabel}`,
+      body: `${dateLabel} · ${slotLabel}${params.note ? ` — ${params.note}` : ""}`,
+      href: "/portal/randevular",
+    }).catch(() => undefined);
+  }
+
   if (!params.to) return;
   await sendAppointmentStatusEmail({
     to: params.to,
     customerName: params.customerName,
-    statusLabel: STATUS_LABELS_TR[params.status],
-    dateLabel: formatDateTR(params.dateStr),
-    timeSlotLabel: `${TIME_SLOT_CONFIG[params.timeSlot].label} (${TIME_SLOT_CONFIG[params.timeSlot].rangeLabel})`,
+    statusLabel,
+    dateLabel,
+    timeSlotLabel: `${slotLabel} (${TIME_SLOT_CONFIG[params.timeSlot].rangeLabel})`,
     fieldName: params.fieldName,
     note: params.note,
   }).catch(() => undefined);

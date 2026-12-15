@@ -177,6 +177,7 @@ const SUB_ROUTE_LABELS: Record<string, string> = {
   settings: "Ayarlar",
   security: "Güvenlik",
   users: "Kullanıcılar",
+  notifications: "Bildirimler",
 };
 
 export function getBreadcrumbs(pathname: string): BreadcrumbItem[] {

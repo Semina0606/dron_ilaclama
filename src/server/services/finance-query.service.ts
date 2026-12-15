@@ -16,6 +16,8 @@ import {
   deriveReceivableInfo,
   toMoney,
 } from "@/lib/finance-math";
+import type { NotificationChannelKey } from "@/lib/notification-templates";
+import { getLastReminderByReceivableIds } from "@/server/services/payment-reminder.service";
 
 export interface FinanceDateRangeFilter {
   startDate: string;
@@ -351,6 +353,8 @@ export interface ReceivableRowDTO {
   customerId: string;
   customerName: string;
   customerPhone: string;
+  customerEmail: string | null;
+  reminderOptOut: boolean;
   totalAmount: string;
   paidAmount: string;
   remainingAmount: string;
@@ -358,6 +362,84 @@ export interface ReceivableRowDTO {
   dueDate: string | null;
   status: DerivedReceivableStatus;
   overdueDays: number;
+  lastReminderAt: string | null;
+  lastReminderChannel: NotificationChannelKey | null;
+}
+
+export interface PaymentsOverviewTotalsDTO {
+  totalOpenReceivables: string;
+  overdueReceivables: string;
+  next7DaysReceivables: string;
+  totalCustomerAdvances: string;
+}
+
+export async function getPaymentsOverviewTotals(
+  receivables: readonly ReceivableRowDTO[],
+  todayStr: string = getIstanbulTodayString(),
+): Promise<PaymentsOverviewTotalsDTO> {
+  const [incomePos, incomeRev, allocSum] = await Promise.all([
+    db.transaction.aggregate({
+      where: {
+        type: "INCOME",
+        status: "POSTED",
+        deletedAt: null,
+        customerId: { not: null },
+        reversesId: null,
+      },
+      _sum: { amount: true },
+    }),
+    db.transaction.aggregate({
+      where: {
+        type: "INCOME",
+        status: "POSTED",
+        deletedAt: null,
+        customerId: { not: null },
+        reversesId: { not: null },
+      },
+      _sum: { amount: true },
+    }),
+    db.allocation.aggregate({
+      where: { reversedAt: null },
+      _sum: { amount: true },
+    }),
+  ]);
+
+  const netCustomerPayments = toMoney(
+    incomePos._sum.amount?.toString() ?? "0",
+  ).minus(toMoney(incomeRev._sum.amount?.toString() ?? "0"));
+  const totalAllocated = toMoney(allocSum._sum.amount?.toString() ?? "0");
+  const totalAdvances = Decimal.max(
+    toMoney("0"),
+    netCustomerPayments.minus(totalAllocated),
+  );
+
+  let totalOpen = toMoney("0");
+  let overdue = toMoney("0");
+  let next7Days = toMoney("0");
+
+  const todayMs = parseDateOnly(todayStr).getTime();
+  const sevenDaysMs = todayMs + 7 * 24 * 60 * 60 * 1000;
+
+  for (const rec of receivables) {
+    if (rec.status === "PAID") continue;
+    const rem = toMoney(rec.remainingAmount);
+    totalOpen = totalOpen.plus(rem);
+    if (rec.status === "OVERDUE") {
+      overdue = overdue.plus(rem);
+    } else if (rec.dueDate) {
+      const dueMs = parseDateOnly(rec.dueDate).getTime();
+      if (dueMs >= todayMs && dueMs <= sevenDaysMs) {
+        next7Days = next7Days.plus(rem);
+      }
+    }
+  }
+
+  return {
+    totalOpenReceivables: totalOpen.toFixed(2),
+    overdueReceivables: overdue.toFixed(2),
+    next7DaysReceivables: next7Days.toFixed(2),
+    totalCustomerAdvances: totalAdvances.toFixed(2),
+  };
 }
 
 export async function listReceivables(params?: {
@@ -380,7 +462,14 @@ export async function listReceivables(params?: {
       totalAmount: true,
       dueType: true,
       dueDate: true,
-      customer: { select: { fullName: true, phone: true } },
+      customer: {
+        select: {
+          fullName: true,
+          phone: true,
+          email: true,
+          reminderOptOut: true,
+        },
+      },
       operation: {
         select: { operationDate: true, field: { select: { name: true } } },
       },
@@ -389,14 +478,17 @@ export async function listReceivables(params?: {
 
   if (rows.length === 0) return [];
 
-  const allocSums = await db.allocation.groupBy({
-    by: ["receivableId"],
-    where: {
-      receivableId: { in: rows.map((r) => r.id) },
-      reversedAt: null,
-    },
-    _sum: { amount: true },
-  });
+  const [allocSums, lastReminderMap] = await Promise.all([
+    db.allocation.groupBy({
+      by: ["receivableId"],
+      where: {
+        receivableId: { in: rows.map((r) => r.id) },
+        reversedAt: null,
+      },
+      _sum: { amount: true },
+    }),
+    getLastReminderByReceivableIds(rows.map((r) => r.id)),
+  ]);
   const paidMap = new Map<string, string>(
     allocSums.map((a) => [
       a.receivableId,
@@ -421,6 +513,8 @@ export async function listReceivables(params?: {
       customerId: r.customerId,
       customerName: r.customer.fullName,
       customerPhone: r.customer.phone,
+      customerEmail: r.customer.email,
+      reminderOptOut: r.customer.reminderOptOut,
       totalAmount: derived.totalAmount,
       paidAmount: derived.paidAmount,
       remainingAmount: derived.remainingAmount,
@@ -428,6 +522,8 @@ export async function listReceivables(params?: {
       dueDate: dueDateStr,
       status: derived.status,
       overdueDays: derived.overdueDays,
+      lastReminderAt: lastReminderMap.get(r.id)?.sentAt ?? null,
+      lastReminderChannel: lastReminderMap.get(r.id)?.channel ?? null,
     };
   });
 

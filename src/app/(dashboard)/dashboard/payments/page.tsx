@@ -7,11 +7,16 @@ import {
 import { db } from "@/lib/db";
 import { getIstanbulTodayString } from "@/lib/date";
 import { getCurrentUser } from "@/server/dal/guards";
-import { listReceivables } from "@/server/services/finance-query.service";
+import {
+  getPaymentsOverviewTotals,
+  listReceivables,
+} from "@/server/services/finance-query.service";
 import {
   getReceivablesAgingReport,
   listChecksReport,
 } from "@/server/services/finance-reports.service";
+import { listNotificationLogs } from "@/server/services/notification.service";
+import { getBusinessNotificationContext } from "@/server/services/payment-reminder.service";
 
 export const metadata: Metadata = {
   title: "Ödeme Takibi",
@@ -35,35 +40,51 @@ export default async function PaymentsPage({
 
   const sp = await searchParams;
   const initialTab: PaymentsTab =
-    sp.tab === "aging" || sp.tab === "checks" ? sp.tab : "receivables";
+    sp.tab === "aging" || sp.tab === "checks" || sp.tab === "history"
+      ? sp.tab
+      : "receivables";
   const rawStatus = (sp.status ?? "OPEN").toUpperCase();
-  const initialStatusFilter = ["OPEN", "OVERDUE", "AT_HARVEST", "PAID", "ALL"].includes(
-    rawStatus,
-  )
+  const initialStatusFilter = [
+    "OPEN",
+    "OVERDUE",
+    "DUE_7_DAYS",
+    "AT_HARVEST",
+    "PAID",
+    "ALL",
+  ].includes(rawStatus)
     ? rawStatus
     : "OPEN";
 
-  const [receivables, aging, checks, customers] = await Promise.all([
-    listReceivables({ statusFilter: "ALL", limit: 300 }),
-    getReceivablesAgingReport(),
-    listChecksReport("ALL"),
-    db.customer.findMany({
-      where: { deletedAt: null },
-      orderBy: { fullName: "asc" },
-      take: 300,
-      select: { id: true, fullName: true },
-    }),
-  ]);
+  const todayStr = getIstanbulTodayString();
+  const [receivables, aging, checks, customers, businessContext, initialLogs] =
+    await Promise.all([
+      listReceivables({ statusFilter: "ALL", limit: 300 }),
+      getReceivablesAgingReport(),
+      listChecksReport("ALL"),
+      db.customer.findMany({
+        where: { deletedAt: null },
+        orderBy: { fullName: "asc" },
+        take: 300,
+        select: { id: true, fullName: true },
+      }),
+      getBusinessNotificationContext(),
+      listNotificationLogs({ page: 1, pageSize: 20 }),
+    ]);
+
+  const totals = await getPaymentsOverviewTotals(receivables, todayStr);
 
   return (
     <PaymentsPageClient
-      todayStr={getIstanbulTodayString()}
+      todayStr={todayStr}
       initialTab={initialTab}
       initialStatusFilter={initialStatusFilter}
+      totals={totals}
       receivables={receivables}
       aging={aging}
       checks={checks}
       customers={customers}
+      businessContext={businessContext}
+      initialLogs={initialLogs}
     />
   );
 }

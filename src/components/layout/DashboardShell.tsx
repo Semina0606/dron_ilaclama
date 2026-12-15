@@ -8,6 +8,7 @@ import { MobileNav } from "@/components/layout/MobileNav";
 import { Sidebar } from "@/components/layout/Sidebar";
 import { Topbar } from "@/components/layout/Topbar";
 import type { Role } from "@/server/dal/guards";
+import type { InAppNotificationDTO } from "@/server/services/in-app-notification.service";
 
 export interface DashboardShellProps {
   user: {
@@ -18,6 +19,7 @@ export interface DashboardShellProps {
   };
   pendingAppointments?: number;
   notificationCount?: number;
+  notifications?: InAppNotificationDTO[];
   children: ReactNode;
 }
 
@@ -25,6 +27,7 @@ export function DashboardShell({
   user,
   pendingAppointments = 0,
   notificationCount = 0,
+  notifications = [],
   children,
 }: DashboardShellProps) {
   const [collapsed, setCollapsed] = useState(false);
@@ -57,6 +60,7 @@ export function DashboardShell({
             user={user}
             onOpenCommand={() => setCommandOpen(true)}
             notificationCount={notificationCount}
+            notifications={notifications}
           />
 
           {user.mustChangePassword ? (

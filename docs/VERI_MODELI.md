@@ -32,10 +32,10 @@ Drone/Battery ─ MaintenanceLog   ChemicalStock 1─N StockMovement   DayPlan 1
 | 6 | `Allocation` | transactionId, receivableId, amount>0, reversedAt?, reversalTransactionId? |
 | 6 | `RecurringExpense` | title, category, amount>0, method, dayOfMonth (1-28), startsOn `@db.Date`, endsOn? `@db.Date`, lastRunOn? `@db.Date`, isActive, description, createdById?, deletedAt? |
 | 6 | `PeriodLock` | month unique (`yyyy-MM`), lockedById, lockedAt, note?, unlockedById?, unlockedAt?, unlockReason? |
-| 7 | `MessageTemplate` | key, channel, body, active |
-| 7 | `ReminderSettings` (tek satır) | gün kuralları, sessiz saat, kanallar |
-| 7 | `NotificationLog` | customerId, channel, template, status, providerRef?, attempts, **dedupeKey unique** |
-| 7 | `InAppNotification` | userId?, type, title, href, readAt? |
+| 7 | `MessageTemplate` | key (`PAYMENT_DUE_SOON\|PAYMENT_DUE_TODAY\|PAYMENT_OVERDUE\|APPOINTMENT_APPROVED\|APPOINTMENT_REMINDER\|APPOINTMENT_POSTPONED_WEATHER\|OPERATION_COMPLETED`), channel (`SMS\|EMAIL\|WHATSAPP_LINK`), subject?, body, active (`@@unique([key, channel])`) |
+| 7 | `ReminderSettings` (tek satır) | singletonKey unique, paymentDaysBefore (3), paymentOnDueDay, paymentDaysAfter (3), appointmentDaysBefore (1), smsEnabled, emailEnabled, quietHourStart (9), quietHourEnd (20), consecutiveFailureThreshold (3), minSmsBalanceWarning (100) |
+| 7 | `NotificationLog` | customerId?, receivableId?, appointmentId?, channel, template, recipientMasked, messagePreview, status (`SENT\|FAILED\|SKIPPED`), providerRef?, deliveryStatus?, attempts, error?, sentAt?, **dedupeKey unique** |
+| 7 | `InAppNotification` | userId?, type (`APPOINTMENT_REQUEST\|APPOINTMENT_STATUS\|PAYMENT_OVERDUE\|CHECK_DUE\|LOW_STOCK\|MAINTENANCE_DUE\|SMS_ERROR\|SYSTEM`), title, body, href, dedupeKey? unique, readAt? |
 | 8 | `Drone` · `Battery` · `MaintenanceLog` | seri no unique, uçuş saati, bakım eşiği |
 | 8 | `ChemicalStock` · `StockMovement` | stok = hareketlerden; IN/OUT/ADJUST |
 | 8 | `WeatherCache` | gridKey, fetchedAt, payload |

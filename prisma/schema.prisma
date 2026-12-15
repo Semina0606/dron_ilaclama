@@ -92,6 +92,39 @@ enum TransactionStatus {
   DRAFT
 }
 
+enum NotificationChannel {
+  SMS
+  EMAIL
+  WHATSAPP_LINK
+}
+
+enum NotificationStatus {
+  SENT
+  FAILED
+  SKIPPED
+}
+
+enum MessageTemplateKey {
+  PAYMENT_DUE_SOON
+  PAYMENT_DUE_TODAY
+  PAYMENT_OVERDUE
+  APPOINTMENT_APPROVED
+  APPOINTMENT_REMINDER
+  APPOINTMENT_POSTPONED_WEATHER
+  OPERATION_COMPLETED
+}
+
+enum InAppNotificationType {
+  APPOINTMENT_REQUEST
+  APPOINTMENT_STATUS
+  PAYMENT_OVERDUE
+  CHECK_DUE
+  LOW_STOCK
+  MAINTENANCE_DUE
+  SMS_ERROR
+  SYSTEM
+}
+
 model User {
   id                 String      @id @default(cuid())
   name               String
@@ -113,6 +146,7 @@ model User {
   createdRecurringExpenses RecurringExpense[]  @relation("RecurringExpenseCreator")
   lockedPeriods            PeriodLock[]        @relation("PeriodLockLocker")
   unlockedPeriods          PeriodLock[]        @relation("PeriodLockUnlocker")
+  inAppNotifications       InAppNotification[]
 
   @@index([role])
   @@index([isActive])
@@ -269,6 +303,7 @@ model Customer {
   operations     SprayingOperation[]
   receivables    Receivable[]
   transactions   Transaction[]
+  notificationLogs NotificationLog[]
 
   @@index([deletedAt])
   @@index([fullName])
@@ -334,7 +369,8 @@ model Appointment {
   deletedAt       DateTime?
   createdAt       DateTime            @default(now())
   updatedAt       DateTime            @updatedAt
-  operation       SprayingOperation?
+  operation        SprayingOperation?
+  notificationLogs NotificationLog[]
 
   @@index([date])
   @@index([status])
@@ -483,7 +519,8 @@ model Receivable {
   deletedAt   DateTime?
   createdAt   DateTime          @default(now())
   updatedAt   DateTime          @updatedAt
-  allocations Allocation[]
+  allocations      Allocation[]
+  notificationLogs NotificationLog[]
 
   @@index([customerId])
   @@index([dueDate])
@@ -585,4 +622,83 @@ model PeriodLock {
   updatedAt    DateTime  @updatedAt
 
   @@index([month])
+}
+
+model MessageTemplate {
+  id        String              @id @default(cuid())
+  key       MessageTemplateKey
+  channel   NotificationChannel
+  subject   String?
+  body      String
+  active    Boolean             @default(true)
+  createdAt DateTime            @default(now())
+  updatedAt DateTime            @updatedAt
+
+  @@unique([key, channel])
+  @@index([key])
+  @@index([active])
+}
+
+model ReminderSettings {
+  id                          String   @id @default(cuid())
+  singletonKey                String   @unique @default("default")
+  paymentDaysBefore           Int      @default(3)
+  paymentOnDueDay             Boolean  @default(true)
+  paymentDaysAfter            Int      @default(3)
+  appointmentDaysBefore       Int      @default(1)
+  smsEnabled                  Boolean  @default(true)
+  emailEnabled                Boolean  @default(true)
+  quietHourStart              Int      @default(9)
+  quietHourEnd                Int      @default(20)
+  consecutiveFailureThreshold Int      @default(3)
+  minSmsBalanceWarning        Int      @default(100)
+  createdAt                   DateTime @default(now())
+  updatedAt                   DateTime @updatedAt
+}
+
+model NotificationLog {
+  id              String              @id @default(cuid())
+  customerId      String?
+  customer        Customer?           @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  receivableId    String?
+  receivable      Receivable?         @relation(fields: [receivableId], references: [id], onDelete: SetNull)
+  appointmentId   String?
+  appointment     Appointment?        @relation(fields: [appointmentId], references: [id], onDelete: SetNull)
+  channel         NotificationChannel
+  template        MessageTemplateKey
+  recipientMasked String
+  messagePreview  String              @default("")
+  status          NotificationStatus
+  providerRef     String?
+  deliveryStatus  String?
+  attempts        Int                 @default(1)
+  error           String?
+  dedupeKey       String              @unique
+  sentAt          DateTime?
+  createdAt       DateTime            @default(now())
+  updatedAt       DateTime            @updatedAt
+
+  @@index([customerId])
+  @@index([receivableId])
+  @@index([appointmentId])
+  @@index([status])
+  @@index([channel])
+  @@index([createdAt])
+  @@index([providerRef])
+}
+
+model InAppNotification {
+  id        String                @id @default(cuid())
+  userId    String?
+  user      User?                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type      InAppNotificationType
+  title     String
+  body      String                @default("")
+  href      String
+  dedupeKey String?               @unique
+  readAt    DateTime?
+  createdAt DateTime              @default(now())
+
+  @@index([userId, readAt])
+  @@index([createdAt])
 }

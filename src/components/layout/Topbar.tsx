@@ -5,7 +5,6 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { Fragment, useTransition } from "react";
 import {
-  Bell,
   ChevronRight,
   LogOut,
   Search,
@@ -15,6 +14,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { getBreadcrumbs } from "@/components/layout/navigation";
+import { NotificationBell } from "@/components/layout/NotificationBell";
 import { ThemeToggle } from "@/components/shared/theme-toggle";
 import {
   DropdownMenu,
@@ -27,6 +27,7 @@ import {
 import { getInitialsTR } from "@/lib/format";
 import { logoutAction } from "@/server/actions/auth.actions";
 import type { Role } from "@/server/dal/guards";
+import type { InAppNotificationDTO } from "@/server/services/in-app-notification.service";
 
 export interface TopbarProps {
   user: {
@@ -36,12 +37,14 @@ export interface TopbarProps {
   };
   onOpenCommand: () => void;
   notificationCount?: number;
+  notifications?: InAppNotificationDTO[];
 }
 
 export function Topbar({
   user,
   onOpenCommand,
   notificationCount = 0,
+  notifications = [],
 }: TopbarProps) {
   const pathname = usePathname();
   const router = useRouter();
@@ -131,29 +134,10 @@ export function Topbar({
       </button>
 
       {/* Bildirim zili */}
-      <DropdownMenu>
-        <DropdownMenuTrigger
-          aria-label="Bildirimler"
-          className="relative inline-flex size-11 shrink-0 items-center justify-center rounded-[14px] bg-[var(--surface-2)] text-[var(--text)] transition-colors hover:bg-[var(--border)]/60"
-        >
-          <Bell className="size-5" aria-hidden="true" />
-          {notificationCount > 0 ? (
-            <span
-              aria-hidden="true"
-              className="absolute top-2 right-2.5 size-2.5 rounded-full border-2 border-[var(--surface)] bg-[var(--accent-fill)]"
-            />
-          ) : null}
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" className="w-72 rounded-[16px] p-2">
-          <DropdownMenuLabel className="px-2 py-1.5 text-sm font-bold text-[var(--text)]">
-            Bildirimler
-          </DropdownMenuLabel>
-          <DropdownMenuSeparator />
-          <div className="px-2 py-6 text-center text-sm text-[var(--text-muted)]">
-            Henüz yeni bildiriminiz yok.
-          </div>
-        </DropdownMenuContent>
-      </DropdownMenu>
+      <NotificationBell
+        initialItems={notifications}
+        initialUnreadCount={notificationCount}
+      />
 
       {/* Tema anahtari */}
       <ThemeToggle variant="topbar" />
