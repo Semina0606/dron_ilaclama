@@ -7,6 +7,7 @@ import {
   updateUserRoleSchema,
 } from "@/lib/validators/auth";
 import { safeAction } from "@/server/action";
+import { getEffectiveOrganizationId } from "@/server/dal/guards";
 import {
   createManagedUser,
   toggleManagedUserActive,
@@ -16,8 +17,10 @@ import {
 export const createUserAction = safeAction({
   roles: ["ADMIN"],
   schema: createUserSchema,
-  handler: async ({ input, setAudit }) => {
+  handler: async ({ input, user, setAudit }) => {
+    const organizationId = getEffectiveOrganizationId(user);
     const created = await createManagedUser({
+      organizationId,
       name: input.name,
       email: input.email,
       password: input.password,

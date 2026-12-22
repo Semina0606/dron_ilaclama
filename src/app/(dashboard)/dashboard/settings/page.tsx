@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
+import { AccountLogoutCard } from "@/components/settings/account-logout-card";
 import { AppointmentSettingsCard } from "@/components/settings/appointment-settings-card";
 import { BusinessProfileForm } from "@/components/settings/business-profile-form";
 import { PricingSettingsCard } from "@/components/settings/pricing-settings-card";
@@ -43,6 +44,7 @@ export default async function SettingsPage() {
       <AppointmentSettingsCard initialProfile={profile} />
       <SeasonSettingsCard initialSettings={seasonSettings} />
       <WeatherSettingsCard initialSettings={weatherSettings} />
+      <AccountLogoutCard email={user.email} role={user.role} />
     </div>
   );
 }

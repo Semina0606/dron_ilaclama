@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Download, FileSpreadsheet, Mail, ShieldCheck, User } from "lucide-react";
+import { AccountLogoutCard } from "@/components/settings/account-logout-card";
 import { PageHeader } from "@/components/shared/page-header";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { requireRole, resolveCustomerIdByUserId } from "@/server/dal/guards";
@@ -94,6 +95,8 @@ export default async function PortalProfilePage() {
           </div>
         ) : null}
       </section>
+
+      <AccountLogoutCard email={user.email} role={user.role} />
     </div>
   );
 }

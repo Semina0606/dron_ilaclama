@@ -99,6 +99,7 @@ describe("storage.service", () => {
 
     const createdAsset: FileAsset = {
       id: "fa_1",
+      organizationId: "org_default_drotar",
       ownerType: "receipt",
       ownerId: "tx_1",
       storageKey: "receipt/2026/12/mock.pdf",
@@ -133,6 +134,7 @@ describe("storage.service", () => {
   it("imzalı URL üretiminde sahiplik kontrolü yapar ve süreyi 5 dk ile sınırlar", async () => {
     const asset: FileAsset = {
       id: "fa_2",
+      organizationId: "org_default_drotar",
       ownerType: "operation",
       ownerId: "op_1",
       storageKey: "operation/2026/12/test.jpg",

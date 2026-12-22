@@ -5,6 +5,7 @@ import { z } from "zod";
 import {
   forgotPasswordSchema,
   loginSchema,
+  registerCustomerSchema,
   resetPasswordSchema,
   verifyTwoFactorSchema,
 } from "@/lib/validators/auth";
@@ -18,6 +19,7 @@ import {
   requestPasswordReset,
   signOutCurrentSession,
 } from "@/server/services/password-reset.service";
+import { registerCustomerAccount } from "@/server/services/register.service";
 
 const emptySchema = z.object({}).optional();
 
@@ -74,6 +76,19 @@ export const resetPasswordAction = safeAction({
     return completePasswordReset({
       token: input.token,
       newPassword: input.newPassword,
+      ip,
+      requestHeaders,
+    });
+  },
+});
+
+export const registerCustomerAction = safeAction({
+  allowPublic: true,
+  schema: registerCustomerSchema,
+  handler: async ({ input, ip }) => {
+    const requestHeaders = await headers();
+    return registerCustomerAccount({
+      input,
       ip,
       requestHeaders,
     });

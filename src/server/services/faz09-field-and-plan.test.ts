@@ -109,6 +109,7 @@ describe("FAZ 09 — Saha Kayıtları, IDOR Fotoğraf, PDF & Rota Planlama", () 
 
     vi.mocked(db.fileAsset.findFirst).mockResolvedValue({
       id: "file_1",
+      organizationId: "org_default_drotar",
       ownerType: "operation_photo",
       ownerId: "op_1",
       storageKey: "operation_photo/2026/06/abc.jpg",

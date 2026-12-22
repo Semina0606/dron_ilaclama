@@ -15,14 +15,19 @@ export interface ManagedUserRow {
 }
 
 export async function listManagedUsers(params?: {
+  organizationId?: string;
   page?: number;
   pageSize?: number;
 }): Promise<{ items: ManagedUserRow[]; total: number }> {
   const page = Math.max(1, params?.page ?? 1);
   const pageSize = Math.min(50, Math.max(1, params?.pageSize ?? 20));
+  const where = params?.organizationId
+    ? { organizationId: params.organizationId }
+    : undefined;
 
   const [rows, total] = await Promise.all([
     db.user.findMany({
+      where,
       select: {
         id: true,
         name: true,
@@ -37,7 +42,7 @@ export async function listManagedUsers(params?: {
       skip: (page - 1) * pageSize,
       take: pageSize,
     }),
-    db.user.count(),
+    db.user.count({ where }),
   ]);
 
   return {
@@ -56,6 +61,7 @@ export async function listManagedUsers(params?: {
 }
 
 export async function createManagedUser(params: {
+  organizationId?: string;
   name: string;
   email: string;
   password: string;
@@ -79,6 +85,7 @@ export async function createManagedUser(params: {
   const created = await db.$transaction(async (tx) => {
     const user = await tx.user.create({
       data: {
+        ...(params.organizationId ? { organizationId: params.organizationId } : {}),
         name: params.name.trim(),
         email,
         emailVerified: true,

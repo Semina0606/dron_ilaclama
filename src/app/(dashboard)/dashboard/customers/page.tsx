@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { CustomersListClient } from "@/components/customers/customers-list-client";
-import { requireRole } from "@/server/dal/guards";
+import { getEffectiveOrganizationId, requireRole } from "@/server/dal/guards";
 import { listCustomers } from "@/server/services/customer.service";
 import { getCustomerBalancesMap } from "@/server/services/finance-reports.service";
 
@@ -26,6 +26,7 @@ export default async function CustomersPage({ searchParams }: CustomersPageProps
   const region = sp.region?.trim() ?? "";
 
   const data = await listCustomers({
+    organizationId: getEffectiveOrganizationId(user),
     page,
     pageSize: 20,
     query: q,

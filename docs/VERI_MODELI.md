@@ -3,6 +3,9 @@ Fazlar arası tutarsızlığı önler. Yeni tablo/alan eklerken **önce burayı 
 
 ## İlişki özeti
 ```
+Organization 1─N User / BusinessProfile / PricingSettings / ReminderSettings
+Organization 1─N Customer / Field / Appointment / SprayingOperation / Receivable / Transaction
+Organization 1─N Drone / Battery / ChemicalStock / DayPlan / AuditLog
 User 1─1 Customer?            Customer 1─N Field            Customer 1─N Appointment
 Customer 1─N SprayingOperation   Field 1─N SprayingOperation   Appointment 0..1─1 SprayingOperation
 SprayingOperation 1─1 Receivable   Receivable N─M Transaction (Allocation)
@@ -13,6 +16,7 @@ Drone/Battery ─ MaintenanceLog   ChemicalStock 1─N StockMovement   DayPlan 1
 ## Tablolar (faz)
 | Faz | Tablo | Anahtar alanlar |
 |---|---|---|
+| SaaS-1 | `Organization` | name, slug unique, isActive (kiracı/işletme izolasyonu; varsayılan: `org_default_drotar`). Tüm iş tablolarında `organizationId` (FK + indeks), `AuditLog`'da `organizationId?` bulunur. |
 | 1 | `AuditLog` | userId?, action, entity, entityId, oldData, newData, ip |
 | 1 | `RateLimit` | key unique, count, resetAt |
 | 1 | `BusinessProfile` (tek satır) | singletonKey unique, companyName, phone, address, iban, logoFileId?, smsSignature, dailyCapacity, slotCapacity, closedDays[], cancelCutoffHours, defaultLat?, defaultLng?, defaultLocationName, weatherWindSafeMax (12), weatherWindCautionMax (18), weatherPrecipProbMax (30), seasonStartDate? `@db.Date`, seasonEndDate? `@db.Date`, dailyMaxHours (8), followUpCropTemplates? Json |

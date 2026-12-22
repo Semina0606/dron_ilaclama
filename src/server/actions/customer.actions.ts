@@ -12,6 +12,7 @@ import {
   updateFieldSchema,
 } from "@/lib/validators/customer";
 import { safeAction, type ActionResult } from "@/server/action";
+import { getEffectiveOrganizationId } from "@/server/dal/guards";
 import {
   createCustomerRecord,
   createFieldRecord,
@@ -25,8 +26,9 @@ import { anonymizeCustomerRecord } from "@/server/services/kvkk.service";
 const createCustomerHandler = safeAction({
   schema: createCustomerSchema,
   roles: ["ADMIN", "OPERATOR"],
-  handler: async ({ input, setAudit }) => {
-    const created = await createCustomerRecord(input);
+  handler: async ({ input, user, setAudit }) => {
+    const organizationId = getEffectiveOrganizationId(user);
+    const created = await createCustomerRecord(input, organizationId);
     setAudit({
       action: "CUSTOMER_CREATED",
       entity: "Customer",

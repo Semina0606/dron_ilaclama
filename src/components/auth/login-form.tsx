@@ -6,11 +6,13 @@ import { useRouter } from "next/navigation";
 import {
   AlertTriangle,
   ArrowLeft,
+  Building2,
   Eye,
   EyeOff,
   KeyRound,
   Loader2,
   ShieldCheck,
+  User,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -51,6 +53,7 @@ export function LoginForm({ nextPath }: LoginFormProps) {
   const [isPending, startTransition] = useTransition();
 
   const [step, setStep] = useState<"credentials" | "two-factor">("credentials");
+  const [selectedPortal, setSelectedPortal] = useState<"CUSTOMER" | "ADMIN">("CUSTOMER");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -195,6 +198,42 @@ export function LoginForm({ nextPath }: LoginFormProps) {
           noValidate
           className="space-y-4"
         >
+          <div className="grid grid-cols-2 gap-2 rounded-xl bg-[var(--surface-2)] p-1" role="tablist" aria-label="Giriş türü seçimi">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={selectedPortal === "CUSTOMER"}
+              onClick={() => setSelectedPortal("CUSTOMER")}
+              className={`flex min-h-10 items-center justify-center gap-2 rounded-lg px-3 text-sm font-semibold transition ${
+                selectedPortal === "CUSTOMER"
+                  ? "bg-[var(--surface)] text-[var(--primary)] shadow-sm"
+                  : "text-[var(--text-muted)] hover:text-[var(--text)]"
+              }`}
+            >
+              <User className="size-4" aria-hidden="true" />
+              <span>Müşteri</span>
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={selectedPortal === "ADMIN"}
+              onClick={() => setSelectedPortal("ADMIN")}
+              className={`flex min-h-10 items-center justify-center gap-2 rounded-lg px-3 text-sm font-semibold transition ${
+                selectedPortal === "ADMIN"
+                  ? "bg-[var(--surface)] text-[var(--primary)] shadow-sm"
+                  : "text-[var(--text-muted)] hover:text-[var(--text)]"
+              }`}
+            >
+              <Building2 className="size-4" aria-hidden="true" />
+              <span>Yönetici</span>
+            </button>
+          </div>
+          <p className="text-center text-xs text-[var(--text-muted)]">
+            {selectedPortal === "ADMIN"
+              ? "İlaçlama şirketi yöneticileri ve operatörler için yönetim paneli."
+              : "Randevu ve ödeme takibi için müşteri portalı."}
+          </p>
+
           <div className="space-y-1.5">
             <label
               htmlFor="login-email"
@@ -301,6 +340,16 @@ export function LoginForm({ nextPath }: LoginFormProps) {
               <span>Giriş Yap</span>
             )}
           </Button>
+
+          <p className="pt-1 text-center text-sm text-[var(--text-muted)]">
+            Hesabınız yok mu?{" "}
+            <Link
+              href={selectedPortal === "ADMIN" ? "/kayit?tip=yonetici" : "/kayit?tip=musteri"}
+              className="font-semibold text-[var(--primary)] underline-offset-4 hover:underline"
+            >
+              {selectedPortal === "ADMIN" ? "Şirket hesabı oluştur" : "Müşteri hesabı oluştur"}
+            </Link>
+          </p>
         </form>
       ) : (
         <form onSubmit={handleTwoFactorSubmit} noValidate className="space-y-4">

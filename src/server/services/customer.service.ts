@@ -63,6 +63,7 @@ export interface CustomerDetailDTO extends CustomerListItemDTO {
 }
 
 export async function listCustomers(params: {
+  organizationId?: string;
   page?: number;
   pageSize?: number;
   query?: string;
@@ -77,6 +78,7 @@ export async function listCustomers(params: {
 
   const where = {
     deletedAt: null,
+    ...(params.organizationId ? { organizationId: params.organizationId } : {}),
     ...(q
       ? {
           OR: [
@@ -117,7 +119,11 @@ export async function listCustomers(params: {
       take: pageSize,
     }),
     db.customer.findMany({
-      where: { deletedAt: null, region: { not: "" } },
+      where: {
+        deletedAt: null,
+        ...(params.organizationId ? { organizationId: params.organizationId } : {}),
+        region: { not: "" },
+      },
       distinct: ["region"],
       select: { region: true },
       orderBy: { region: "asc" },
@@ -264,9 +270,16 @@ export async function getCustomerDetail(
   };
 }
 
-export async function createCustomerRecord(input: CreateCustomerInput) {
+export async function createCustomerRecord(
+  input: CreateCustomerInput,
+  organizationId?: string,
+) {
   const existing = await db.customer.findFirst({
-    where: { phone: input.phone, deletedAt: null },
+    where: {
+      phone: input.phone,
+      deletedAt: null,
+      ...(organizationId ? { organizationId } : {}),
+    },
     select: { id: true },
   });
   if (existing) {
@@ -278,6 +291,7 @@ export async function createCustomerRecord(input: CreateCustomerInput) {
 
   return db.customer.create({
     data: {
+      ...(organizationId ? { organizationId } : {}),
       fullName: input.fullName,
       phone: input.phone,
       email: input.email ?? null,

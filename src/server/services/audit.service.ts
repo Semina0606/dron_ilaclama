@@ -3,6 +3,7 @@ import { db } from "@/lib/db";
 import { sanitizeForLog } from "@/server/services/logger";
 
 export interface AuditLogInput {
+  organizationId?: string | null;
   userId?: string | null;
   action: string;
   entity: string;
@@ -24,6 +25,7 @@ function toJsonValue(
 export async function logAudit(input: AuditLogInput): Promise<void> {
   await db.auditLog.create({
     data: {
+      organizationId: input.organizationId ?? null,
       userId: input.userId ?? null,
       action: input.action,
       entity: input.entity,

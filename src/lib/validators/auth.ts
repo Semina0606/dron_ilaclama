@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { normalizePhoneTR } from "@/lib/format";
 
 const USER_ROLES = ["ADMIN", "OPERATOR", "CUSTOMER"] as const;
 
@@ -164,9 +165,67 @@ export const toggleUserActiveSchema = z.object({
   isActive: z.boolean(),
 });
 
+export const registerCustomerSchema = z
+  .object({
+    accountType: z.enum(["CUSTOMER", "ADMIN"]).optional().default("CUSTOMER"),
+    companyName: z
+      .string()
+      .trim()
+      .max(120, "Şirket adı en fazla 120 karakter olabilir.")
+      .optional()
+      .default(""),
+    organizationSlug: z
+      .string()
+      .trim()
+      .max(80, "Firma kodu en fazla 80 karakter olabilir.")
+      .optional()
+      .default(""),
+    fullName: z
+      .string()
+      .trim()
+      .min(2, "Ad soyad en az 2 karakter olmalıdır.")
+      .max(120, "Ad soyad en fazla 120 karakter olabilir."),
+    phone: z
+      .string()
+      .trim()
+      .min(10, "Telefon numarası zorunludur.")
+      .refine(
+        (val) => normalizePhoneTR(val) !== null,
+        "Geçerli bir Türkiye cep telefonu girin (örn. 0 532 123 45 67).",
+      )
+      .transform((val) => normalizePhoneTR(val)!),
+    region: z
+      .string()
+      .trim()
+      .min(2, "Bölge / ilçe bilgisi en az 2 karakter olmalıdır.")
+      .max(120, "Bölge en fazla 120 karakter olabilir."),
+    email: emailSchema,
+    password: newPasswordSchema,
+    confirmPassword: z.string().min(1, "Şifre tekrarı zorunludur."),
+    kvkkConsent: z
+      .boolean()
+      .refine(
+        (val) => val === true,
+        "Devam etmek için KVKK aydınlatma metnini onaylamalısınız.",
+      ),
+    website: z.string().max(200).optional().default(""),
+  })
+  .refine((val) => val.password === val.confirmPassword, {
+    path: ["confirmPassword"],
+    message: "Şifreler eşleşmiyor.",
+  })
+  .refine(
+    (val) => val.accountType !== "ADMIN" || val.companyName.trim().length >= 2,
+    {
+      path: ["companyName"],
+      message: "Yönetici hesabı için şirket / işletme adı en az 2 karakter olmalıdır.",
+    },
+  );
+
 export type LoginInput = z.infer<typeof loginSchema>;
 export type VerifyTwoFactorInput = z.infer<typeof verifyTwoFactorSchema>;
 export type ForgotPasswordInput = z.infer<typeof forgotPasswordSchema>;
 export type ResetPasswordInput = z.infer<typeof resetPasswordSchema>;
 export type ChangePasswordInput = z.infer<typeof changePasswordSchema>;
 export type CreateUserInput = z.infer<typeof createUserSchema>;
+export type RegisterCustomerInput = z.infer<typeof registerCustomerSchema>;

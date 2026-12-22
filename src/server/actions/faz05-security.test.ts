@@ -328,6 +328,7 @@ describe("Faz 5 güvenlik, fiyat manipülasyonu, RBAC ve teklif dönüşüm test
     const dto = serializeOperation(
       {
         id: "op-1",
+        organizationId: "org_default_drotar",
         customerId: "c-1",
         fieldId: "f-1",
         appointmentId: null,

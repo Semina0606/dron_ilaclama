@@ -157,8 +157,50 @@ enum StockMovementType {
   ADJUST
 }
 
+model Organization {
+  id                  String                  @id @default(cuid())
+  name                String
+  slug                String                  @unique
+  isActive            Boolean                 @default(true)
+  createdAt           DateTime                @default(now())
+  updatedAt           DateTime                @updatedAt
+  users               User[]
+  auditLogs           AuditLog[]
+  fileAssets          FileAsset[]
+  businessProfiles    BusinessProfile[]
+  customers           Customer[]
+  fields              Field[]
+  appointments        Appointment[]
+  blockedDates        BlockedDate[]
+  pricingSettings     PricingSettings[]
+  priceOverrides      CustomerPriceOverride[]
+  quotes              Quote[]
+  operations          SprayingOperation[]
+  receivables         Receivable[]
+  transactions        Transaction[]
+  recurringExpenses   RecurringExpense[]
+  periodLocks         PeriodLock[]
+  messageTemplates    MessageTemplate[]
+  reminderSettings    ReminderSettings[]
+  notificationLogs    NotificationLog[]
+  inAppNotifications  InAppNotification[]
+  drones              Drone[]
+  batteries           Battery[]
+  maintenanceLogs     MaintenanceLog[]
+  chemicalStocks      ChemicalStock[]
+  stockMovements      StockMovement[]
+  sprayLogs           SprayLog[]
+  customerFeedbacks   CustomerFeedback[]
+  followUps           FollowUp[]
+  dayPlans            DayPlan[]
+
+  @@index([isActive])
+}
+
 model User {
-  id                 String      @id @default(cuid())
+  id                 String       @id @default(cuid())
+  organizationId     String       @default("org_default_drotar")
+  organization       Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
   name               String
   email              String      @unique
   emailVerified      Boolean     @default(false)
@@ -185,6 +227,7 @@ model User {
   createdSprayLogs         SprayLog[]          @relation("SprayLogCreator")
   createdFollowUps         FollowUp[]          @relation("FollowUpCreator")
 
+  @@index([organizationId])
   @@index([role])
   @@index([isActive])
 }
@@ -253,16 +296,19 @@ model TwoFactor {
 }
 
 model AuditLog {
-  id        String   @id @default(cuid())
-  userId    String?
-  action    String
-  entity    String
-  entityId  String
-  oldData   Json?
-  newData   Json?
-  ip        String?
-  createdAt DateTime @default(now())
+  id             String        @id @default(cuid())
+  organizationId String?
+  organization   Organization? @relation(fields: [organizationId], references: [id], onDelete: SetNull)
+  userId         String?
+  action         String
+  entity         String
+  entityId       String
+  oldData        Json?
+  newData        Json?
+  ip             String?
+  createdAt      DateTime      @default(now())
 
+  @@index([organizationId])
   @@index([entity, entityId])
   @@index([userId])
   @@index([action])
@@ -281,28 +327,33 @@ model RateLimit {
 }
 
 model FileAsset {
-  id              String           @id @default(cuid())
-  ownerType       String
-  ownerId         String
-  storageKey      String           @unique
-  mime            String
-  size            Int
-  tag             String?
-  uploadedById    String
-  createdAt       DateTime         @default(now())
-  updatedAt       DateTime         @updatedAt
-  deletedAt       DateTime?
+  id                 String           @id @default(cuid())
+  organizationId     String           @default("org_default_drotar")
+  organization       Organization     @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  ownerType          String
+  ownerId            String
+  storageKey         String           @unique
+  mime               String
+  size               Int
+  tag                String?
+  uploadedById       String
+  createdAt          DateTime         @default(now())
+  updatedAt          DateTime         @updatedAt
+  deletedAt          DateTime?
   businessProfile    BusinessProfile?
   transactionReceipt Transaction?     @relation("TransactionReceipt")
 
+  @@index([organizationId])
   @@index([ownerType, ownerId])
   @@index([uploadedById])
   @@index([deletedAt])
 }
 
 model BusinessProfile {
-  id            String     @id @default(cuid())
-  singletonKey  String     @unique @default("default")
+  id                    String       @id @default(cuid())
+  organizationId        String       @default("org_default_drotar")
+  organization          Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  singletonKey          String       @unique @default("default")
   companyName   String     @default("")
   phone         String     @default("")
   address       String     @default("")
@@ -326,10 +377,14 @@ model BusinessProfile {
   followUpCropTemplates Json?
   createdAt             DateTime   @default(now())
   updatedAt             DateTime   @updatedAt
+
+  @@index([organizationId])
 }
 
 model Customer {
   id             String                 @id @default(cuid())
+  organizationId String                 @default("org_default_drotar")
+  organization   Organization           @relation(fields: [organizationId], references: [id], onDelete: Restrict)
   userId         String?                @unique
   user           User?                  @relation(fields: [userId], references: [id], onDelete: SetNull)
   fullName       String
@@ -355,6 +410,7 @@ model Customer {
   feedbacks      CustomerFeedback[]
   followUps      FollowUp[]
 
+  @@index([organizationId])
   @@index([deletedAt])
   @@index([fullName])
   @@index([phone])
@@ -378,6 +434,8 @@ model CustomerPortalInvite {
 
 model Field {
   id                    String        @id @default(cuid())
+  organizationId        String        @default("org_default_drotar")
+  organization          Organization  @relation(fields: [organizationId], references: [id], onDelete: Restrict)
   customerId            String
   customer              Customer      @relation(fields: [customerId], references: [id], onDelete: Restrict)
   name                  String
@@ -395,12 +453,15 @@ model Field {
   operations            SprayingOperation[]
   followUps             FollowUp[]
 
+  @@index([organizationId])
   @@index([customerId])
   @@index([deletedAt])
 }
 
 model Appointment {
   id              String              @id @default(cuid())
+  organizationId  String              @default("org_default_drotar")
+  organization    Organization        @relation(fields: [organizationId], references: [id], onDelete: Restrict)
   customerId      String?
   customer        Customer?           @relation(fields: [customerId], references: [id], onDelete: Restrict)
   fieldId         String?
@@ -424,6 +485,7 @@ model Appointment {
   notificationLogs NotificationLog[]
   dayPlanStop      DayPlanStop?
 
+  @@index([organizationId])
   @@index([date])
   @@index([status])
   @@index([customerId])
@@ -432,30 +494,39 @@ model Appointment {
 }
 
 model BlockedDate {
-  id          String   @id @default(cuid())
-  date        DateTime @unique @db.Date
-  reason      String
-  createdById String?
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  id             String       @id @default(cuid())
+  organizationId String       @default("org_default_drotar")
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  date           DateTime     @unique @db.Date
+  reason         String
+  createdById    String?
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
 
+  @@index([organizationId])
   @@index([date])
 }
 
 model PricingSettings {
-  id           String   @id @default(cuid())
-  singletonKey String   @unique @default("default")
+  id             String       @id @default(cuid())
+  organizationId String       @default("org_default_drotar")
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  singletonKey   String       @unique @default("default")
   hourlyRate   Decimal  @default(0) @db.Decimal(12, 2)
   decareRate   Decimal  @default(0) @db.Decimal(12, 2)
   vatRate      Decimal  @default(20) @db.Decimal(5, 2)
   vatMode      VatMode  @default(EXCLUDED)
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
+
+  @@index([organizationId])
 }
 
 model CustomerPriceOverride {
-  id         String    @id @default(cuid())
-  customerId String
+  id             String       @id @default(cuid())
+  organizationId String       @default("org_default_drotar")
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  customerId     String
   customer   Customer  @relation(fields: [customerId], references: [id], onDelete: Restrict)
   hourlyRate Decimal?  @db.Decimal(12, 2)
   decareRate Decimal?  @db.Decimal(12, 2)
@@ -466,12 +537,15 @@ model CustomerPriceOverride {
   createdAt  DateTime  @default(now())
   updatedAt  DateTime  @updatedAt
 
+  @@index([organizationId])
   @@index([customerId, validFrom, validTo])
   @@index([deletedAt])
 }
 
 model Quote {
   id                     String             @id @default(cuid())
+  organizationId         String             @default("org_default_drotar")
+  organization           Organization       @relation(fields: [organizationId], references: [id], onDelete: Restrict)
   customerId             String?
   customer               Customer?          @relation(fields: [customerId], references: [id], onDelete: Restrict)
   fieldId                String?
@@ -504,6 +578,7 @@ model Quote {
   updatedAt              DateTime           @updatedAt
   operation              SprayingOperation?
 
+  @@index([organizationId])
   @@index([customerId])
   @@index([status])
   @@index([validUntil])
@@ -512,6 +587,8 @@ model Quote {
 
 model SprayingOperation {
   id                 String           @id @default(cuid())
+  organizationId     String           @default("org_default_drotar")
+  organization       Organization     @relation(fields: [organizationId], references: [id], onDelete: Restrict)
   customerId         String
   customer           Customer         @relation(fields: [customerId], references: [id], onDelete: Restrict)
   fieldId            String
@@ -561,6 +638,7 @@ model SprayingOperation {
   followUps          FollowUp[]
   dayPlanStop        DayPlanStop?
 
+  @@index([organizationId])
   @@index([customerId])
   @@index([operationDate])
   @@index([status])
@@ -571,8 +649,10 @@ model SprayingOperation {
 }
 
 model Receivable {
-  id          String            @id @default(cuid())
-  operationId String            @unique
+  id             String            @id @default(cuid())
+  organizationId String            @default("org_default_drotar")
+  organization   Organization      @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  operationId    String            @unique
   operation   SprayingOperation @relation(fields: [operationId], references: [id], onDelete: Restrict)
   customerId  String
   customer    Customer          @relation(fields: [customerId], references: [id], onDelete: Restrict)
@@ -585,6 +665,7 @@ model Receivable {
   allocations      Allocation[]
   notificationLogs NotificationLog[]
 
+  @@index([organizationId])
   @@index([customerId])
   @@index([dueDate])
   @@index([dueType])
@@ -593,6 +674,8 @@ model Receivable {
 
 model Transaction {
   id                  String            @id @default(cuid())
+  organizationId      String            @default("org_default_drotar")
+  organization        Organization      @relation(fields: [organizationId], references: [id], onDelete: Restrict)
   type                TransactionType
   status              TransactionStatus @default(POSTED)
   category            String
@@ -621,6 +704,7 @@ model Transaction {
   allocations         Allocation[]      @relation("AllocationTransaction")
   reversedAllocations Allocation[]      @relation("AllocationReversalTx")
 
+  @@index([organizationId])
   @@index([date])
   @@index([type])
   @@index([category])
@@ -648,8 +732,10 @@ model Allocation {
 }
 
 model RecurringExpense {
-  id           String        @id @default(cuid())
-  title        String
+  id             String        @id @default(cuid())
+  organizationId String        @default("org_default_drotar")
+  organization   Organization  @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  title          String
   category     String
   amount       Decimal       @db.Decimal(12, 2)
   method       PaymentMethod @default(BANK_TRANSFER)
@@ -666,13 +752,16 @@ model RecurringExpense {
   updatedAt    DateTime      @updatedAt
   transactions Transaction[]
 
+  @@index([organizationId])
   @@index([isActive, dayOfMonth])
   @@index([deletedAt])
 }
 
 model PeriodLock {
-  id           String    @id @default(cuid())
-  month        String    @unique
+  id             String       @id @default(cuid())
+  organizationId String       @default("org_default_drotar")
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  month          String       @unique
   lockedById   String
   lockedBy     User      @relation("PeriodLockLocker", fields: [lockedById], references: [id], onDelete: Restrict)
   lockedAt     DateTime  @default(now())
@@ -684,12 +773,15 @@ model PeriodLock {
   createdAt    DateTime  @default(now())
   updatedAt    DateTime  @updatedAt
 
+  @@index([organizationId])
   @@index([month])
 }
 
 model MessageTemplate {
-  id        String              @id @default(cuid())
-  key       MessageTemplateKey
+  id             String              @id @default(cuid())
+  organizationId String              @default("org_default_drotar")
+  organization   Organization        @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  key            MessageTemplateKey
   channel   NotificationChannel
   subject   String?
   body      String
@@ -698,13 +790,16 @@ model MessageTemplate {
   updatedAt DateTime            @updatedAt
 
   @@unique([key, channel])
+  @@index([organizationId])
   @@index([key])
   @@index([active])
 }
 
 model ReminderSettings {
-  id                          String   @id @default(cuid())
-  singletonKey                String   @unique @default("default")
+  id                          String       @id @default(cuid())
+  organizationId              String       @default("org_default_drotar")
+  organization                Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  singletonKey                String       @unique @default("default")
   paymentDaysBefore           Int      @default(3)
   paymentOnDueDay             Boolean  @default(true)
   paymentDaysAfter            Int      @default(3)
@@ -717,10 +812,14 @@ model ReminderSettings {
   minSmsBalanceWarning        Int      @default(100)
   createdAt                   DateTime @default(now())
   updatedAt                   DateTime @updatedAt
+
+  @@index([organizationId])
 }
 
 model NotificationLog {
   id              String              @id @default(cuid())
+  organizationId  String              @default("org_default_drotar")
+  organization    Organization        @relation(fields: [organizationId], references: [id], onDelete: Restrict)
   customerId      String?
   customer        Customer?           @relation(fields: [customerId], references: [id], onDelete: SetNull)
   receivableId    String?
@@ -741,6 +840,7 @@ model NotificationLog {
   createdAt       DateTime            @default(now())
   updatedAt       DateTime            @updatedAt
 
+  @@index([organizationId])
   @@index([customerId])
   @@index([receivableId])
   @@index([appointmentId])
@@ -751,8 +851,10 @@ model NotificationLog {
 }
 
 model InAppNotification {
-  id        String                @id @default(cuid())
-  userId    String?
+  id             String                @id @default(cuid())
+  organizationId String                @default("org_default_drotar")
+  organization   Organization          @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  userId         String?
   user      User?                 @relation(fields: [userId], references: [id], onDelete: Cascade)
   type      InAppNotificationType
   title     String
@@ -762,6 +864,7 @@ model InAppNotification {
   readAt    DateTime?
   createdAt DateTime              @default(now())
 
+  @@index([organizationId])
   @@index([userId, readAt])
   @@index([createdAt])
 }
@@ -781,6 +884,8 @@ model WeatherCache {
 
 model Drone {
   id                         String              @id @default(cuid())
+  organizationId             String              @default("org_default_drotar")
+  organization               Organization        @relation(fields: [organizationId], references: [id], onDelete: Restrict)
   name                       String
   model                      String
   serialNo                   String              @unique
@@ -799,12 +904,15 @@ model Drone {
   maintenanceLogs            MaintenanceLog[]
   operations                 SprayingOperation[]
 
+  @@index([organizationId])
   @@index([status])
   @@index([deletedAt])
 }
 
 model Battery {
   id              String           @id @default(cuid())
+  organizationId  String           @default("org_default_drotar")
+  organization    Organization     @relation(fields: [organizationId], references: [id], onDelete: Restrict)
   code            String           @unique
   droneId         String?
   drone           Drone?           @relation(fields: [droneId], references: [id], onDelete: SetNull)
@@ -819,13 +927,16 @@ model Battery {
   updatedAt       DateTime         @updatedAt
   maintenanceLogs MaintenanceLog[]
 
+  @@index([organizationId])
   @@index([droneId])
   @@index([status])
   @@index([deletedAt])
 }
 
 model MaintenanceLog {
-  id                   String    @id @default(cuid())
+  id                   String       @id @default(cuid())
+  organizationId       String       @default("org_default_drotar")
+  organization         Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
   droneId              String?
   drone                Drone?    @relation(fields: [droneId], references: [id], onDelete: Restrict)
   batteryId            String?
@@ -841,6 +952,7 @@ model MaintenanceLog {
   createdAt            DateTime  @default(now())
   updatedAt            DateTime  @updatedAt
 
+  @@index([organizationId])
   @@index([droneId])
   @@index([batteryId])
   @@index([performedAt])
@@ -848,6 +960,8 @@ model MaintenanceLog {
 
 model ChemicalStock {
   id                String          @id @default(cuid())
+  organizationId    String          @default("org_default_drotar")
+  organization      Organization    @relation(fields: [organizationId], references: [id], onDelete: Restrict)
   name              String
   unit              ChemicalUnit    @default(LITER)
   currentQuantity   Decimal         @default(0) @db.Decimal(12, 3)
@@ -859,12 +973,15 @@ model ChemicalStock {
   updatedAt         DateTime        @updatedAt
   movements         StockMovement[]
 
+  @@index([organizationId])
   @@index([name])
   @@index([deletedAt])
 }
 
 model StockMovement {
   id                 String             @id @default(cuid())
+  organizationId     String             @default("org_default_drotar")
+  organization       Organization       @relation(fields: [organizationId], references: [id], onDelete: Restrict)
   chemicalStockId    String
   chemicalStock      ChemicalStock      @relation(fields: [chemicalStockId], references: [id], onDelete: Restrict)
   type               StockMovementType
@@ -880,6 +997,7 @@ model StockMovement {
   createdBy          User?              @relation("StockMovementCreator", fields: [createdById], references: [id], onDelete: SetNull)
   createdAt          DateTime           @default(now())
 
+  @@index([organizationId])
   @@index([chemicalStockId])
   @@index([operationId])
   @@index([type])
@@ -888,6 +1006,8 @@ model StockMovement {
 
 model SprayLog {
   id             String            @id @default(cuid())
+  organizationId String            @default("org_default_drotar")
+  organization   Organization      @relation(fields: [organizationId], references: [id], onDelete: Restrict)
   operationId    String
   operation      SprayingOperation @relation(fields: [operationId], references: [id], onDelete: Cascade)
   productName    String
@@ -904,13 +1024,16 @@ model SprayLog {
   createdAt      DateTime          @default(now())
   updatedAt      DateTime          @updatedAt
 
+  @@index([organizationId])
   @@index([operationId])
   @@index([createdAt])
 }
 
 model CustomerFeedback {
-  id          String            @id @default(cuid())
-  operationId String            @unique
+  id             String            @id @default(cuid())
+  organizationId String            @default("org_default_drotar")
+  organization   Organization      @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  operationId    String            @unique
   operation   SprayingOperation @relation(fields: [operationId], references: [id], onDelete: Cascade)
   customerId  String
   customer    Customer          @relation(fields: [customerId], references: [id], onDelete: Restrict)
@@ -919,12 +1042,15 @@ model CustomerFeedback {
   createdAt   DateTime          @default(now())
   updatedAt   DateTime          @updatedAt
 
+  @@index([organizationId])
   @@index([customerId])
   @@index([rating])
 }
 
 model FollowUp {
   id                 String             @id @default(cuid())
+  organizationId     String             @default("org_default_drotar")
+  organization       Organization       @relation(fields: [organizationId], references: [id], onDelete: Restrict)
   fieldId            String
   field              Field              @relation(fields: [fieldId], references: [id], onDelete: Restrict)
   customerId         String
@@ -942,6 +1068,7 @@ model FollowUp {
   createdAt          DateTime           @default(now())
   updatedAt          DateTime           @updatedAt
 
+  @@index([organizationId])
   @@index([fieldId])
   @@index([customerId])
   @@index([operationId])
@@ -950,8 +1077,10 @@ model FollowUp {
 }
 
 model DayPlan {
-  id         String        @id @default(cuid())
-  date       DateTime      @db.Date
+  id             String        @id @default(cuid())
+  organizationId String        @default("org_default_drotar")
+  organization   Organization  @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  date           DateTime      @db.Date
   operatorId String
   operator   User          @relation("DayPlanOperator", fields: [operatorId], references: [id], onDelete: Restrict)
   notes      String?
@@ -960,6 +1089,7 @@ model DayPlan {
   stops      DayPlanStop[]
 
   @@unique([date, operatorId])
+  @@index([organizationId])
   @@index([date])
   @@index([operatorId])
 }
