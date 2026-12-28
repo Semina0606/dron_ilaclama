@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { CustomerDetailClient } from "@/components/customers/customer-detail-client";
 import { getIstanbulTodayString } from "@/lib/date";
-import { requireRole } from "@/server/dal/guards";
+import { getEffectiveOrganizationId, requireRole } from "@/server/dal/guards";
 import { getCustomerDetail } from "@/server/services/customer.service";
 import { getCustomerStatement } from "@/server/services/finance-reports.service";
 import { listCustomerOperationsSummary } from "@/server/services/operation-query.service";
@@ -20,7 +20,7 @@ export default async function CustomerDetailPage({
 }) {
   const user = await requireRole(["ADMIN", "OPERATOR"]);
   const { id } = await params;
-  const customer = await getCustomerDetail(id);
+  const customer = await getCustomerDetail(id, getEffectiveOrganizationId(user));
 
   if (!customer) {
     notFound();

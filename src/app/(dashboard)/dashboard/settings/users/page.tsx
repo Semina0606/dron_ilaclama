@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { CreateUserDialog } from "@/components/settings/create-user-dialog";
 import { UsersManager } from "@/components/settings/users-manager";
-import { getCurrentUser } from "@/server/dal/guards";
+import { getCurrentUser, getEffectiveOrganizationId } from "@/server/dal/guards";
 import { listManagedUsers } from "@/server/services/user-management.service";
 
 export const metadata: Metadata = {
@@ -26,7 +26,11 @@ export default async function UsersSettingsPage({
 
   const params = await searchParams;
   const page = Math.max(1, Number.parseInt(params.page ?? "1", 10) || 1);
-  const { items, total } = await listManagedUsers({ page, pageSize: 20 });
+  const { items, total } = await listManagedUsers({
+    organizationId: getEffectiveOrganizationId(user),
+    page,
+    pageSize: 20,
+  });
 
   return (
     <div className="space-y-6">

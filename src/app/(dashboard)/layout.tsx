@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
 import { DashboardShell } from "@/components/layout/DashboardShell";
-import { getCurrentUser, isMaintenanceMode } from "@/server/dal/guards";
+import { getCurrentUser, getEffectiveOrganizationId, isMaintenanceMode } from "@/server/dal/guards";
 import { countPendingAppointments } from "@/server/services/appointment-query.service";
 import {
   countUnreadInAppNotifications,
@@ -34,8 +34,9 @@ export default async function DashboardLayout({
     redirect("/bakim");
   }
 
+  const organizationId = getEffectiveOrganizationId(user);
   const [pendingAppointments, unreadCount, notifications] = await Promise.all([
-    countPendingAppointments().catch(() => 0),
+    countPendingAppointments(organizationId).catch(() => 0),
     countUnreadInAppNotifications(user.id).catch(() => 0),
     listUserInAppNotifications(user.id, 15).catch(() => []),
   ]);

@@ -157,6 +157,7 @@ export async function runWithCapacityLock<T>(
 }
 
 export async function notifyAppointmentStatus(params: {
+  organizationId?: string;
   to: string | null;
   customerName: string;
   customerUserId?: string | null;
@@ -173,6 +174,7 @@ export async function notifyAppointmentStatus(params: {
 
   if (params.status === "PENDING") {
     await notifyStaffInApp({
+      organizationId: params.organizationId,
       roles: ["ADMIN", "OPERATOR"],
       type: "APPOINTMENT_REQUEST",
       title: `Yeni randevu talebi: ${params.customerName}`,
@@ -186,6 +188,7 @@ export async function notifyAppointmentStatus(params: {
 
   if (params.customerUserId) {
     await createInAppNotificationForUser({
+      organizationId: params.organizationId,
       userId: params.customerUserId,
       type: "APPOINTMENT_STATUS",
       title: `Randevu durumu: ${statusLabel}`,

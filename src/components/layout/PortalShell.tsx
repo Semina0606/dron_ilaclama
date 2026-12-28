@@ -62,7 +62,7 @@ export function PortalShell({ userName, children }: PortalShellProps) {
             className="flex min-h-11 items-center gap-2.5 rounded-xl px-1"
           >
             <Image
-              src="/brand/drotar-logo.svg"
+              src="/brand/drotar-logo.png"
               alt="DROTAR"
               width={32}
               height={32}

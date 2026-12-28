@@ -76,7 +76,7 @@ export function Topbar({
         className="flex min-h-11 items-center gap-2 rounded-xl px-1 lg:hidden"
       >
         <Image
-          src="/brand/drotar-logo.svg"
+          src="/brand/drotar-logo.png"
           alt="DROTAR"
           width={30}
           height={30}

@@ -10,7 +10,9 @@ export type VatModeValue = "INCLUDED" | "EXCLUDED";
 export type PriceSourceValue =
   | "GENERAL"
   | "CUSTOMER_OVERRIDE"
-  | "QUOTE_SNAPSHOT";
+  | "QUOTE_SNAPSHOT"
+  | "CUSTOM"
+  | "MANUAL_TOTAL";
 
 export const PRICING_LIMITS = {
   MAX_DURATION_HOURS: "24",
@@ -84,6 +86,35 @@ export interface PricingCalculationInput {
   vatMode: VatModeValue;
   extraFee?: string | null;
   discount?: string | null;
+  totalAmountOverride?: string | null;
+}
+
+export function splitTotalByVat(
+  totalAmountRaw: string,
+  vatRateRaw: string,
+): { subtotal: string; vatAmount: string; totalAmount: string } {
+  const manualTotal = parseDecimalStrict(totalAmountRaw, "Genel toplam");
+  const vatRate = parseDecimalStrict(vatRateRaw, "KDV oranı");
+  assertRange(manualTotal, "0", PRICING_LIMITS.MAX_EXTRA_FEE, "Genel toplam");
+  assertRange(vatRate, "0", PRICING_LIMITS.MAX_VAT_RATE, "KDV oranı");
+
+  const zero = new MoneyDecimal(0);
+  const totalAmount = roundMoney(manualTotal);
+  if (vatRate.eq(0)) {
+    return {
+      subtotal: toMoneyString(totalAmount),
+      vatAmount: toMoneyString(zero),
+      totalAmount: toMoneyString(totalAmount),
+    };
+  }
+  const vatFactor = vatRate.div(100);
+  const subtotal = roundMoney(totalAmount.div(vatFactor.plus(1)));
+  const vatAmount = roundMoney(totalAmount.minus(subtotal));
+  return {
+    subtotal: toMoneyString(subtotal),
+    vatAmount: toMoneyString(vatAmount),
+    totalAmount: toMoneyString(totalAmount),
+  };
 }
 
 export interface PricingLineItem {
@@ -201,7 +232,19 @@ export function calculateOperationPrice(
   let vatAmount: Decimal;
   let totalAmount: Decimal;
 
-  if (input.vatMode === "EXCLUDED") {
+  if (
+    input.totalAmountOverride !== undefined &&
+    input.totalAmountOverride !== null &&
+    input.totalAmountOverride.trim() !== ""
+  ) {
+    const manualSplit = splitTotalByVat(
+      input.totalAmountOverride,
+      toMoneyString(vatRate),
+    );
+    subtotal = new MoneyDecimal(manualSplit.subtotal);
+    vatAmount = new MoneyDecimal(manualSplit.vatAmount);
+    totalAmount = new MoneyDecimal(manualSplit.totalAmount);
+  } else if (input.vatMode === "EXCLUDED") {
     subtotal = netBeforeVatSplit;
     vatAmount = roundMoney(subtotal.times(vatFactor));
     totalAmount = roundMoney(subtotal.plus(vatAmount));

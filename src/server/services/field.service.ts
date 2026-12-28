@@ -5,10 +5,24 @@ import type {
 } from "@/lib/validators/customer";
 import { AppError } from "@/server/action";
 
-export async function createFieldRecord(input: CreateFieldInput) {
+export async function createFieldRecord(
+  input: CreateFieldInput,
+  organizationId?: string,
+) {
   const customer = await db.customer.findFirst({
-    where: { id: input.customerId, deletedAt: null },
-    select: { id: true },
+    where: {
+      id: input.customerId,
+      deletedAt: null,
+      ...(organizationId
+        ? {
+            OR: [
+              { organizationId },
+              { appointments: { some: { organizationId, deletedAt: null } } },
+            ],
+          }
+        : {}),
+    },
+    select: { id: true, organizationId: true },
   });
   if (!customer) {
     throw new AppError("NOT_FOUND", "Bağlı müşteri kaydı bulunamadı.");
@@ -16,6 +30,7 @@ export async function createFieldRecord(input: CreateFieldInput) {
 
   return db.field.create({
     data: {
+      organizationId: organizationId || customer.organizationId,
       customerId: input.customerId,
       name: input.name,
       areaDecare: input.areaDecare,
@@ -25,7 +40,13 @@ export async function createFieldRecord(input: CreateFieldInput) {
       lng: input.lng,
       sensitiveNeighborNote: input.sensitiveNeighborNote,
     },
-    select: { id: true, customerId: true, name: true, areaDecare: true },
+    select: {
+      id: true,
+      customerId: true,
+      name: true,
+      areaDecare: true,
+      cropType: true,
+    },
   });
 }
 

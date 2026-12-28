@@ -1,7 +1,10 @@
 import { Prisma } from "@/generated/prisma/client";
 import { db } from "@/lib/db";
 import { parseDateOnly, toDateOnlyString } from "@/lib/date";
-import type { SessionUser } from "@/server/dal/guards";
+import {
+  getEffectiveOrganizationId,
+  type SessionUser,
+} from "@/server/dal/guards";
 import { listActiveDroneOptions } from "@/server/services/fleet.service";
 import {
   assertOperationActorAccess,
@@ -53,8 +56,10 @@ export async function listOperations(
     Math.max(1, Math.floor(params.pageSize ?? DEFAULT_PAGE_SIZE)),
   );
   const isAdmin = params.actor.role === "ADMIN";
+  const organizationId = getEffectiveOrganizationId(params.actor);
 
   const where: Prisma.SprayingOperationWhereInput = {
+    organizationId,
     deletedAt: null,
   };
 
@@ -200,11 +205,18 @@ export async function getOperationFormOptions(
   actor: SessionUser,
 ): Promise<OperationFormOptions> {
   const isAdmin = actor.role === "ADMIN";
+  const organizationId = getEffectiveOrganizationId(actor);
 
   const [customers, operators, appointments, pricingSettings, drones, chemicalStocks] =
     await Promise.all([
       db.customer.findMany({
-        where: { deletedAt: null },
+        where: {
+          deletedAt: null,
+          OR: [
+            { organizationId },
+            { appointments: { some: { organizationId, deletedAt: null } } },
+          ],
+        },
         orderBy: { fullName: "asc" },
         take: 200,
         select: {
@@ -232,7 +244,11 @@ export async function getOperationFormOptions(
         },
       }),
       db.user.findMany({
-        where: { isActive: true, role: { in: ["ADMIN", "OPERATOR"] } },
+        where: {
+          organizationId,
+          isActive: true,
+          role: { in: ["ADMIN", "OPERATOR"] },
+        },
         orderBy: { name: "asc" },
         take: 50,
         select: { id: true, name: true, role: true },
@@ -240,6 +256,7 @@ export async function getOperationFormOptions(
       isAdmin
         ? db.appointment.findMany({
             where: {
+              organizationId,
               deletedAt: null,
               status: "APPROVED",
               customerId: { not: null },

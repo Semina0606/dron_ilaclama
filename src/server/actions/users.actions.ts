@@ -4,20 +4,25 @@ import { revalidatePath } from "next/cache";
 import {
   createUserSchema,
   toggleUserActiveSchema,
+  updateOwnProfileNameSchema,
   updateUserRoleSchema,
 } from "@/lib/validators/auth";
 import { safeAction } from "@/server/action";
+import { getEffectiveOrganizationId } from "@/server/dal/guards";
 import {
   createManagedUser,
   toggleManagedUserActive,
+  updateOwnProfileName,
   updateManagedUserRole,
 } from "@/server/services/user-management.service";
 
 export const createUserAction = safeAction({
   roles: ["ADMIN"],
   schema: createUserSchema,
-  handler: async ({ input, setAudit }) => {
+  handler: async ({ input, user, setAudit }) => {
+    const organizationId = getEffectiveOrganizationId(user);
     const created = await createManagedUser({
+      organizationId,
       name: input.name,
       email: input.email,
       password: input.password,
@@ -77,5 +82,29 @@ export const toggleUserActiveAction = safeAction({
     });
     revalidatePath("/dashboard/settings/users");
     return result;
+  },
+});
+
+export const updateOwnProfileNameAction = safeAction({
+  roles: ["ADMIN", "OPERATOR"],
+  schema: updateOwnProfileNameSchema,
+  handler: async ({ input, user, setAudit }) => {
+    const result = await updateOwnProfileName({
+      userId: user!.id,
+      name: input.name,
+    });
+    setAudit({
+      action: "USER_NAME_UPDATED",
+      entity: "User",
+      entityId: user!.id,
+      oldData: { name: result.oldName },
+      newData: { name: result.name },
+    });
+    revalidatePath("/dashboard", "layout");
+    revalidatePath("/dashboard/settings");
+    revalidatePath("/dashboard/settings/users");
+    revalidatePath("/portal");
+    revalidatePath("/portal/randevular");
+    return { name: result.name };
   },
 });

@@ -61,11 +61,23 @@ function computeOrThrow(params: Parameters<typeof calculateOperationPrice>[0]) {
 
 export async function createOperationRecord(
   input: CreateOperationInput,
+  organizationId?: string,
 ): Promise<{ created: OperationDTO }> {
   const [customer, field, operator] = await Promise.all([
     db.customer.findFirst({
-      where: { id: input.customerId, deletedAt: null },
-      select: { id: true },
+      where: {
+        id: input.customerId,
+        deletedAt: null,
+        ...(organizationId
+          ? {
+              OR: [
+                { organizationId },
+                { appointments: { some: { organizationId, deletedAt: null } } },
+              ],
+            }
+          : {}),
+      },
+      select: { id: true, organizationId: true },
     }),
     db.field.findFirst({
       where: { id: input.fieldId, customerId: input.customerId, deletedAt: null },
@@ -76,6 +88,7 @@ export async function createOperationRecord(
         id: input.operatorId,
         isActive: true,
         role: { in: ["ADMIN", "OPERATOR"] },
+        ...(organizationId ? { organizationId } : {}),
       },
       select: { id: true },
     }),
@@ -116,23 +129,36 @@ export async function createOperationRecord(
     input.customerId,
     input.operationDate,
   );
+  const effectiveHourlyRate = input.hourlyRateOverride ?? rates.hourlyRate;
+  const effectiveDecareRate = input.decareRateOverride ?? rates.decareRate;
+  const effectivePriceSource =
+    input.totalAmountOverride !== null
+      ? "MANUAL_TOTAL"
+      : input.hourlyRateOverride !== null || input.decareRateOverride !== null
+        ? "CUSTOM"
+        : rates.priceSource;
+
   const calc = computeOrThrow({
     pricingModel: input.pricingModel,
     sprayedDecare: input.sprayedDecare,
     durationHours: input.durationHours,
     travelHours: input.travelHours,
     billableTravel: input.billableTravel,
-    hourlyRate: rates.hourlyRate,
-    decareRate: rates.decareRate,
+    hourlyRate: effectiveHourlyRate,
+    decareRate: effectiveDecareRate,
     vatRate: rates.vatRate,
     vatMode: rates.vatMode,
     extraFee: input.extraFee,
     discount: input.discount,
+    totalAmountOverride: input.totalAmountOverride,
   });
+
+  const resolvedOrgId = organizationId || customer.organizationId;
 
   const row = await db.$transaction(async (tx) => {
     const createdOp = await tx.sprayingOperation.create({
       data: {
+        organizationId: resolvedOrgId,
         customerId: input.customerId,
         fieldId: input.fieldId,
         appointmentId: input.appointmentId,
@@ -149,7 +175,7 @@ export async function createOperationRecord(
         decareRateSnapshot: new Prisma.Decimal(calc.decareRate),
         vatRateSnapshot: new Prisma.Decimal(calc.vatRate),
         vatModeSnapshot: calc.vatMode,
-        priceSource: rates.priceSource,
+        priceSource: effectivePriceSource,
         extraFee: new Prisma.Decimal(calc.extraFee),
         extraFeeNote: input.extraFeeNote || null,
         discount: new Prisma.Decimal(calc.discount),
@@ -220,18 +246,32 @@ export async function updateOperationAdminRecord(
     throw new AppError("VALIDATION", "Seçilen operatör aktif değil veya bulunamadı.");
   }
 
+  const effectiveHourlyRate =
+    input.hourlyRateOverride ?? existing.hourlyRateSnapshot.toFixed(2);
+  const effectiveDecareRate =
+    input.decareRateOverride ?? existing.decareRateSnapshot.toFixed(2);
+  const fallbackSource =
+    existing.priceSource === "MANUAL_TOTAL" ? "GENERAL" : existing.priceSource;
+  const effectivePriceSource =
+    input.totalAmountOverride !== null
+      ? "MANUAL_TOTAL"
+      : input.hourlyRateOverride !== null || input.decareRateOverride !== null
+        ? "CUSTOM"
+        : fallbackSource;
+
   const calc = computeOrThrow({
     pricingModel: input.pricingModel,
     sprayedDecare: input.sprayedDecare,
     durationHours: input.durationHours,
     travelHours: input.travelHours,
     billableTravel: input.billableTravel,
-    hourlyRate: existing.hourlyRateSnapshot.toFixed(2),
-    decareRate: existing.decareRateSnapshot.toFixed(2),
+    hourlyRate: effectiveHourlyRate,
+    decareRate: effectiveDecareRate,
     vatRate: existing.vatRateSnapshot.toFixed(2),
     vatMode: existing.vatModeSnapshot,
     extraFee: input.extraFee,
     discount: input.discount,
+    totalAmountOverride: input.totalAmountOverride,
   });
 
   const updatedRow = await db.sprayingOperation.update({
@@ -246,6 +286,9 @@ export async function updateOperationAdminRecord(
       billableTravel: input.billableTravel,
       sprayedDecare: new Prisma.Decimal(input.sprayedDecare),
       pricingModel: input.pricingModel,
+      hourlyRateSnapshot: new Prisma.Decimal(calc.hourlyRate),
+      decareRateSnapshot: new Prisma.Decimal(calc.decareRate),
+      priceSource: effectivePriceSource,
       extraFee: new Prisma.Decimal(calc.extraFee),
       extraFeeNote: input.extraFeeNote || null,
       discount: new Prisma.Decimal(calc.discount),

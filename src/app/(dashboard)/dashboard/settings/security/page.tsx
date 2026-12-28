@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { AccountLogoutCard } from "@/components/settings/account-logout-card";
 import { ActiveSessionsCard } from "@/components/settings/active-sessions-card";
 import { ChangePasswordCard } from "@/components/settings/change-password-card";
 import { TwoFactorCard } from "@/components/settings/two-factor-card";
@@ -36,6 +37,7 @@ export default async function SecuritySettingsPage() {
         userRole={user.role}
       />
       <ActiveSessionsCard sessions={sessions} />
+      <AccountLogoutCard email={user.email} role={user.role} />
     </div>
   );
 }

@@ -1,11 +1,14 @@
 import type { Metadata } from "next";
 import { CreditCard, FileText } from "lucide-react";
+import { PortalPaymentNoticeCard } from "@/components/portal/portal-payment-notice-card";
 import { EmptyState } from "@/components/shared/empty-state";
 import { PageHeader } from "@/components/shared/page-header";
+import { db } from "@/lib/db";
 import { formatDateTR } from "@/lib/date";
 import { PAYMENT_METHOD_LABELS } from "@/lib/finance-constants";
 import { formatMoneyTR } from "@/lib/format";
-import { requireRole } from "@/server/dal/guards";
+import { getEffectiveOrganizationId, requireRole } from "@/server/dal/guards";
+import { getOrCreateBusinessProfile } from "@/server/services/business-profile.service";
 import { getPortalCustomerPaymentsData } from "@/server/services/portal-payments.service";
 
 export const metadata: Metadata = {
@@ -33,6 +36,25 @@ export default async function PortalPaymentsPage() {
   }
 
   const { customerId, statement, receipts } = data;
+  const defaultOrganizationId = getEffectiveOrganizationId(user);
+  const [profile, organizations] = await Promise.all([
+    getOrCreateBusinessProfile().catch(() => null),
+    db.organization.findMany({
+      where: { isActive: true },
+      orderBy: { name: "asc" },
+      take: 100,
+      select: {
+        id: true,
+        name: true,
+        users: {
+          where: { role: "ADMIN", isActive: true },
+          orderBy: { createdAt: "asc" },
+          take: 1,
+          select: { name: true },
+        },
+      },
+    }),
+  ]);
 
   return (
     <div className="space-y-6">
@@ -44,7 +66,7 @@ export default async function PortalPaymentsPage() {
             href={`/api/pdf/customers/${customerId}/statement`}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex min-h-11 items-center gap-2 rounded-[var(--radius-input)] bg-[var(--primary)] px-4 text-sm font-semibold text-white transition-opacity hover:opacity-90"
+            className="inline-flex min-h-11 items-center gap-2 rounded-[var(--radius-input)] bg-[var(--primary)] px-4 text-sm font-semibold text-[var(--on-primary)] transition-opacity hover:opacity-90"
           >
             <FileText className="size-4" aria-hidden="true" />
             <span>PDF Ekstre İndir</span>
@@ -80,6 +102,16 @@ export default async function PortalPaymentsPage() {
           </div>
         </div>
       ) : null}
+
+      <PortalPaymentNoticeCard
+        organizations={organizations.map((org) => ({
+          id: org.id,
+          name: org.name,
+          managerName: org.users[0]?.name ?? null,
+        }))}
+        defaultOrganizationId={defaultOrganizationId}
+        iban={profile?.iban ?? null}
+      />
 
       {receipts.length === 0 ? (
         <EmptyState

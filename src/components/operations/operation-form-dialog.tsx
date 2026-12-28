@@ -9,6 +9,10 @@ import {
 } from "@/components/operations/operation-fleet-weather-section";
 import { OperationPricePreview } from "@/components/operations/operation-price-preview";
 import {
+  OperationQuickFieldBox,
+  type QuickCreatedField,
+} from "@/components/operations/operation-quick-field-box";
+import {
   CHEMICAL_SUPPLIER_LABELS,
   DUE_TYPE_LABELS,
 } from "@/components/operations/operation-status-helpers";
@@ -81,6 +85,10 @@ function OperationFormDialogInner({
   pricingSettings,
   onSaved,
 }: OperationFormDialogProps) {
+  const [customerList, setCustomerList] =
+    useState<OperationCustomerOption[]>(customers);
+  const [showQuickField, setShowQuickField] = useState(false);
+
   const prefillAppt =
     !editingOperation && initialAppointmentId
       ? (approvedAppointments.find((a) => a.id === initialAppointmentId) ?? null)
@@ -141,6 +149,17 @@ function OperationFormDialogInner({
       ? editingOperation.pricing.discount
       : "",
   );
+  const [decareRateOverride, setDecareRateOverride] = useState(
+    editingOperation?.pricing?.decareRateSnapshot ?? "",
+  );
+  const [hourlyRateOverride, setHourlyRateOverride] = useState(
+    editingOperation?.pricing?.hourlyRateSnapshot ?? "",
+  );
+  const [totalAmountOverride, setTotalAmountOverride] = useState(
+    editingOperation?.pricing?.priceSource === "MANUAL_TOTAL"
+      ? editingOperation.pricing.totalAmount
+      : "",
+  );
   const [dueType, setDueType] = useState<PaymentDueTypeValue>(
     editingOperation?.dueType ?? "ON_DELIVERY",
   );
@@ -158,7 +177,8 @@ function OperationFormDialogInner({
   const [formError, setFormError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
 
-  const selectedCustomer = customers.find((c) => c.id === customerId) ?? null;
+  const selectedCustomer =
+    customerList.find((c) => c.id === customerId) ?? null;
   const selectedField =
     selectedCustomer?.fields.find((f) => f.id === fieldId) ?? null;
 
@@ -167,7 +187,10 @@ function OperationFormDialogInner({
     const appt = approvedAppointments.find((a) => a.id === nextApptId);
     if (!appt) return;
     setCustomerId(appt.customerId);
-    setFieldId(appt.fieldId ?? "");
+    const cust = customerList.find((c) => c.id === appt.customerId);
+    const nextField = appt.fieldId || cust?.fields[0]?.id || "";
+    setFieldId(nextField);
+    setShowQuickField(Boolean(cust && cust.fields.length === 0));
     setOperationDate(appt.date);
     setSprayedDecare(appt.estimatedDecare);
     if (appt.preferredNote) setNotes(appt.preferredNote);
@@ -175,7 +198,55 @@ function OperationFormDialogInner({
 
   function handleCustomerChange(nextCustomerId: string) {
     setCustomerId(nextCustomerId);
-    setFieldId("");
+    const cust = customerList.find((c) => c.id === nextCustomerId);
+    if (!cust) {
+      setFieldId("");
+      setShowQuickField(false);
+      return;
+    }
+    if (cust.fields.length === 1) {
+      const onlyField = cust.fields[0]!;
+      setFieldId(onlyField.id);
+      setSprayedDecare(onlyField.areaDecare);
+      setShowQuickField(false);
+    } else if (cust.fields.length === 0) {
+      setFieldId("");
+      setShowQuickField(true);
+    } else {
+      setFieldId("");
+      setShowQuickField(false);
+    }
+  }
+
+  function handleQuickFieldCreated(created: QuickCreatedField) {
+    setCustomerList((prev) =>
+      prev.map((c) =>
+        c.id === customerId
+          ? {
+              ...c,
+              fields: [
+                ...c.fields,
+                {
+                  id: created.id,
+                  name: created.name,
+                  areaDecare: created.areaDecare,
+                  cropType: created.cropType,
+                  sensitiveNeighborNote: null,
+                  preHarvestAlert: null,
+                },
+              ],
+            }
+          : c,
+      ),
+    );
+    setFieldId(created.id);
+    setSprayedDecare(created.areaDecare);
+    setShowQuickField(false);
+    setFieldErrors((prev) => {
+      const next = { ...prev };
+      delete next.fieldId;
+      return next;
+    });
   }
 
   function handleFieldChange(nextFieldId: string) {
@@ -203,9 +274,12 @@ function OperationFormDialogInner({
             billableTravel,
             sprayedDecare,
             pricingModel,
+            decareRateOverride: decareRateOverride.trim() || null,
+            hourlyRateOverride: hourlyRateOverride.trim() || null,
             extraFee: extraFee.trim() || null,
             extraFeeNote,
             discount: discount.trim() || null,
+            totalAmountOverride: totalAmountOverride.trim() || null,
             dueType,
             paymentDueDate: dueType === "FIXED" ? paymentDueDate : null,
             chemicalSuppliedBy,
@@ -225,9 +299,12 @@ function OperationFormDialogInner({
             billableTravel,
             sprayedDecare,
             pricingModel,
+            decareRateOverride: decareRateOverride.trim() || null,
+            hourlyRateOverride: hourlyRateOverride.trim() || null,
             extraFee: extraFee.trim() || null,
             extraFeeNote,
             discount: discount.trim() || null,
+            totalAmountOverride: totalAmountOverride.trim() || null,
             dueType,
             paymentDueDate: dueType === "FIXED" ? paymentDueDate : null,
             chemicalSuppliedBy,
@@ -316,10 +393,15 @@ function OperationFormDialogInner({
                 className={SELECT_CLASS}
                 aria-invalid={Boolean(fieldErrors.customerId)}
               >
-                <option value="">Müşteri seçin...</option>
-                {customers.map((c) => (
+                <option value="">
+                  {customerList.length === 0
+                    ? "Henüz kayıtlı müşteriniz yok"
+                    : "Müşteri seçin..."}
+                </option>
+                {customerList.map((c) => (
                   <option key={c.id} value={c.id}>
-                    {c.fullName} ({c.region})
+                    {c.fullName}
+                    {c.region ? ` (${c.region})` : ""} · {c.fields.length} tarla
                   </option>
                 ))}
               </select>
@@ -331,18 +413,41 @@ function OperationFormDialogInner({
             </div>
 
             <div className="space-y-1">
-              <label htmlFor="op-field" className="text-xs font-semibold">
-                Tarla *
-              </label>
+              <div className="flex items-center justify-between gap-2">
+                <label htmlFor="op-field" className="text-xs font-semibold">
+                  Tarla *
+                </label>
+                {!editingOperation && selectedCustomer ? (
+                  <button
+                    type="button"
+                    onClick={() => setShowQuickField((prev) => !prev)}
+                    className="text-xs font-semibold text-[var(--primary)] hover:underline"
+                  >
+                    {showQuickField && selectedCustomer.fields.length > 0
+                      ? "Formu kapat"
+                      : "+ Yeni Tarla Ekle"}
+                  </button>
+                ) : null}
+              </div>
               <select
                 id="op-field"
                 value={fieldId}
                 onChange={(e) => handleFieldChange(e.target.value)}
-                disabled={Boolean(editingOperation) || !selectedCustomer}
+                disabled={
+                  Boolean(editingOperation) ||
+                  !selectedCustomer ||
+                  selectedCustomer.fields.length === 0
+                }
                 className={SELECT_CLASS}
                 aria-invalid={Boolean(fieldErrors.fieldId)}
               >
-                <option value="">Tarla seçin...</option>
+                <option value="">
+                  {!selectedCustomer
+                    ? "Önce müşteri seçin..."
+                    : selectedCustomer.fields.length === 0
+                      ? "Kayıtlı tarla yok — aşağıdan ekleyin"
+                      : `Tarla seçin (${selectedCustomer.fields.length} tarla)...`}
+                </option>
                 {selectedCustomer?.fields.map((f) => (
                   <option key={f.id} value={f.id}>
                     {f.name} · {f.areaDecare} dönüm ({f.cropType})
@@ -356,6 +461,18 @@ function OperationFormDialogInner({
               ) : null}
             </div>
           </div>
+
+          {!editingOperation &&
+          selectedCustomer &&
+          (showQuickField || selectedCustomer.fields.length === 0) ? (
+            <OperationQuickFieldBox
+              customerId={selectedCustomer.id}
+              customerName={selectedCustomer.fullName}
+              canClose={selectedCustomer.fields.length > 0}
+              onClose={() => setShowQuickField(false)}
+              onCreated={handleQuickFieldCreated}
+            />
+          ) : null}
 
           {selectedField?.sensitiveNeighborNote ? (
             <div
@@ -544,6 +661,51 @@ function OperationFormDialogInner({
             </div>
           </div>
 
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div className="space-y-1">
+              <label htmlFor="op-custom-decare-rate" className="text-xs font-semibold">
+                Dönüm Ücreti (₺){" "}
+                <span className="font-normal text-[var(--text-muted)]">
+                  (isteğe bağlı özel)
+                </span>
+              </label>
+              <Input
+                id="op-custom-decare-rate"
+                inputMode="decimal"
+                placeholder={`Varsayılan: ${pricingSettings.decareRate} ₺`}
+                value={decareRateOverride}
+                onChange={(e) => setDecareRateOverride(e.target.value)}
+                aria-invalid={Boolean(fieldErrors.decareRateOverride)}
+              />
+              {fieldErrors.decareRateOverride?.[0] ? (
+                <p className="text-xs text-[var(--danger-ink)]">
+                  {fieldErrors.decareRateOverride[0]}
+                </p>
+              ) : null}
+            </div>
+            <div className="space-y-1">
+              <label htmlFor="op-custom-hourly-rate" className="text-xs font-semibold">
+                Saatlik Ücret (₺){" "}
+                <span className="font-normal text-[var(--text-muted)]">
+                  (isteğe bağlı özel)
+                </span>
+              </label>
+              <Input
+                id="op-custom-hourly-rate"
+                inputMode="decimal"
+                placeholder={`Varsayılan: ${pricingSettings.hourlyRate} ₺`}
+                value={hourlyRateOverride}
+                onChange={(e) => setHourlyRateOverride(e.target.value)}
+                aria-invalid={Boolean(fieldErrors.hourlyRateOverride)}
+              />
+              {fieldErrors.hourlyRateOverride?.[0] ? (
+                <p className="text-xs text-[var(--danger-ink)]">
+                  {fieldErrors.hourlyRateOverride[0]}
+                </p>
+              ) : null}
+            </div>
+          </div>
+
           <OperationPricePreview
             generalPricing={pricingSettings}
             customerOverrides={selectedCustomer?.priceOverrides ?? []}
@@ -555,6 +717,11 @@ function OperationFormDialogInner({
             billableTravel={billableTravel}
             extraFee={extraFee}
             discount={discount}
+            decareRateOverride={decareRateOverride}
+            hourlyRateOverride={hourlyRateOverride}
+            totalAmountOverride={totalAmountOverride}
+            onTotalAmountOverrideChange={setTotalAmountOverride}
+            totalAmountError={fieldErrors.totalAmountOverride?.[0]}
             fixedRates={
               editingOperation?.pricing
                 ? {

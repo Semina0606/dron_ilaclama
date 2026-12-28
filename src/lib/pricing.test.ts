@@ -3,6 +3,7 @@ import {
   calculateOperationPrice,
   PricingError,
   resolveEffectiveRates,
+  splitTotalByVat,
   type GeneralPricingConfig,
 } from "./pricing";
 
@@ -358,5 +359,30 @@ describe("resolveEffectiveRates", () => {
     expect(opFromQuoteCalc.subtotal).toBe(quoteCalc.subtotal);
     expect(opFromQuoteCalc.vatAmount).toBe(quoteCalc.vatAmount);
     expect(opFromQuoteCalc.totalAmount).toBe(quoteCalc.totalAmount);
+  });
+
+  it("totalAmountOverride ve splitTotalByVat elle belirlenen genel toplamı KDV ile kuruşu kuruşuna böler", () => {
+    const manualCalc = calculateOperationPrice({
+      pricingModel: "HOURLY",
+      sprayedDecare: "50.00",
+      durationHours: "1.00",
+      hourlyRate: "0.00",
+      decareRate: "0.00",
+      extraFee: "500.00",
+      vatRate: "20.00",
+      vatMode: "EXCLUDED",
+      totalAmountOverride: "800",
+    });
+
+    expect(manualCalc.totalAmount).toBe("800.00");
+    expect(manualCalc.subtotal).toBe("666.67");
+    expect(manualCalc.vatAmount).toBe("133.33");
+
+    const zeroVatSplit = splitTotalByVat("1250,50", "0");
+    expect(zeroVatSplit).toEqual({
+      subtotal: "1250.50",
+      vatAmount: "0.00",
+      totalAmount: "1250.50",
+    });
   });
 });

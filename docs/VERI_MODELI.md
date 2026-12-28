@@ -3,6 +3,9 @@ Fazlar arası tutarsızlığı önler. Yeni tablo/alan eklerken **önce burayı 
 
 ## İlişki özeti
 ```
+Organization 1─N User / BusinessProfile / PricingSettings / ReminderSettings
+Organization 1─N Customer / Field / Appointment / SprayingOperation / Receivable / Transaction
+Organization 1─N Drone / Battery / ChemicalStock / DayPlan / AuditLog
 User 1─1 Customer?            Customer 1─N Field            Customer 1─N Appointment
 Customer 1─N SprayingOperation   Field 1─N SprayingOperation   Appointment 0..1─1 SprayingOperation
 SprayingOperation 1─1 Receivable   Receivable N─M Transaction (Allocation)
@@ -13,6 +16,7 @@ Drone/Battery ─ MaintenanceLog   ChemicalStock 1─N StockMovement   DayPlan 1
 ## Tablolar (faz)
 | Faz | Tablo | Anahtar alanlar |
 |---|---|---|
+| SaaS-1 | `Organization` | name, slug unique, isActive (kiracı/işletme izolasyonu; varsayılan: `org_default_drotar`). Tüm iş tablolarında `organizationId` (FK + indeks), `AuditLog`'da `organizationId?` bulunur. |
 | 1 | `AuditLog` | userId?, action, entity, entityId, oldData, newData, ip |
 | 1 | `RateLimit` | key unique, count, resetAt |
 | 1 | `BusinessProfile` (tek satır) | singletonKey unique, companyName, phone, address, iban, logoFileId?, smsSignature, dailyCapacity, slotCapacity, closedDays[], cancelCutoffHours, defaultLat?, defaultLng?, defaultLocationName, weatherWindSafeMax (12), weatherWindCautionMax (18), weatherPrecipProbMax (30), seasonStartDate? `@db.Date`, seasonEndDate? `@db.Date`, dailyMaxHours (8), followUpCropTemplates? Json |
@@ -27,7 +31,7 @@ Drone/Battery ─ MaintenanceLog   ChemicalStock 1─N StockMovement   DayPlan 1
 | 5 | `CustomerPriceOverride` | customerId, hourlyRate?, decareRate?, validFrom `@db.Date`, validTo? `@db.Date`, note?, deletedAt? |
 | 5 | `Quote` | customerId?, fieldId?, leadName?, leadPhone?, pricingModel, estimatedDecare, estimatedDurationHours, estimatedTravelHours, billableTravel, hourlyRateSnapshot, decareRateSnapshot, vatRateSnapshot, vatModeSnapshot, priceSource, extraFee, extraFeeNote?, discount, subtotal, vatAmount, totalAmount, lines Json?, validUntil `@db.Date`, status (`DRAFT\|SENT\|ACCEPTED\|REJECTED\|EXPIRED`), notes?, createdById?, deletedAt? |
 | 5 | `SprayingOperation` | customerId, fieldId, appointmentId? unique, quoteId? unique, operatorId, droneId?, droneHoursApplied, operationDate `@db.Date`, durationHours, travelHours?, billableTravel, sprayedDecare, pricingModel (`PER_DECARE\|HOURLY\|HYBRID`), hourlyRateSnapshot, decareRateSnapshot, vatRateSnapshot, vatModeSnapshot, priceSource, extraFee, extraFeeNote?, discount, subtotal, vatAmount, totalAmount, dueType (`FIXED\|AT_HARVEST\|ON_DELIVERY`), paymentDueDate? `@db.Date`, chemicalSuppliedBy (`BUSINESS\|CUSTOMER`), weatherWindKmh?, weatherTempC?, status (`PLANNED\|IN_PROGRESS\|COMPLETED\|CANCELLED`), notes?, cancelReason?, completedAt?, deletedAt? |
-| 6 | `Receivable` | operationId unique, customerId, totalAmount, dueType `FIXED/AT_HARVEST/ON_DELIVERY`, dueDate? `@db.Date`, deletedAt? |
+| 6 | `Receivable` | operationId? unique, customerId, totalAmount, description, dueType `FIXED/AT_HARVEST/ON_DELIVERY`, dueDate? `@db.Date`, deletedAt? |
 | 6 | `Transaction` | type `INCOME/EXPENSE`, status `POSTED/DRAFT`, category, amount>0, date `@db.Date`, method `CASH/BANK_TRANSFER/CREDIT_CARD/CHECK`, customerId?, description, receiptFileId? unique, checkNo?, checkDueDate? `@db.Date`, checkStatus? `PENDING/CASHED/BOUNCED`, reversesId? unique, reversalReason?, recurringExpenseId?, createdById?, deletedAt? |
 | 6 | `Allocation` | transactionId, receivableId, amount>0, reversedAt?, reversalTransactionId? |
 | 6 | `RecurringExpense` | title, category, amount>0, method, dayOfMonth (1-28), startsOn `@db.Date`, endsOn? `@db.Date`, lastRunOn? `@db.Date`, isActive, description, createdById?, deletedAt? |

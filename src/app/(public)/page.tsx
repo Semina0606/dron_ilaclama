@@ -6,7 +6,7 @@ export default function HomePage() {
     <main className="mx-auto flex min-h-dvh max-w-3xl flex-col items-center justify-center px-6 py-16 text-center">
       <div className="mb-6 flex items-center gap-3">
         <Image
-          src="/brand/drotar-logo.svg"
+          src="/brand/drotar-logo.png"
           alt="DROTAR logosu"
           width={56}
           height={56}
@@ -25,7 +25,7 @@ export default function HomePage() {
       <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
         <Link
           href="/randevu"
-          className="inline-flex min-h-11 items-center justify-center rounded-full bg-[var(--primary)] px-6 text-sm font-semibold text-white shadow-sm hover:opacity-95"
+          className="inline-flex min-h-11 items-center justify-center rounded-full bg-[var(--primary)] px-6 text-sm font-semibold text-[var(--on-primary)] shadow-sm hover:opacity-95"
         >
           Randevu Talebi Oluştur
         </Link>

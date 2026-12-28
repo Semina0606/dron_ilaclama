@@ -10,10 +10,19 @@ export interface SessionUser {
   email: string;
   name?: string | null;
   role: Role;
+  organizationId?: string;
   sessionId?: string;
   mustChangePassword?: boolean;
   twoFactorEnabled?: boolean;
   customerId?: string | null;
+}
+
+export const DEFAULT_ORGANIZATION_ID = "org_default_drotar";
+
+export function getEffectiveOrganizationId(
+  user?: Pick<SessionUser, "organizationId"> | null,
+): string {
+  return user?.organizationId?.trim() || DEFAULT_ORGANIZATION_ID;
 }
 
 export class AuthError extends Error {
@@ -90,6 +99,7 @@ export async function getCurrentUser(): Promise<SessionUser | null> {
       email: true,
       name: true,
       role: true,
+      organizationId: true,
       isActive: true,
       mustChangePassword: true,
       twoFactorEnabled: true,
@@ -108,6 +118,7 @@ export async function getCurrentUser(): Promise<SessionUser | null> {
     email: dbUser.email,
     name: dbUser.name,
     role: dbUser.role,
+    organizationId: dbUser.organizationId,
     sessionId: sessionResult.session.id,
     mustChangePassword: dbUser.mustChangePassword,
     twoFactorEnabled: dbUser.twoFactorEnabled,

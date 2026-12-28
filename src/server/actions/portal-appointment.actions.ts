@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { Prisma } from "@/generated/prisma/client";
 import { db } from "@/lib/db";
 import { toDateOnlyString } from "@/lib/date";
 import {
@@ -8,20 +9,72 @@ import {
   createPortalAppointmentSchema,
   rescheduleAppointmentSchema,
 } from "@/lib/validators/appointment";
+import { createFieldSchema } from "@/lib/validators/customer";
 import { AppError, safeAction, type ActionResult } from "@/server/action";
-import { requireCustomerId } from "@/server/dal/guards";
+import { getEffectiveOrganizationId, requireCustomerId } from "@/server/dal/guards";
 import {
   cancelAppointmentRecord,
   createAppointmentRecord,
   rescheduleAppointmentRecord,
 } from "@/server/services/appointment.service";
 
+const createPortalFieldSchema = createFieldSchema.omit({ customerId: true });
+
+const createPortalFieldHandler = safeAction({
+  schema: createPortalFieldSchema,
+  roles: ["CUSTOMER"],
+  handler: async ({ input, user, setAudit }) => {
+    const { customerId } = await requireCustomerId();
+    const organizationId = getEffectiveOrganizationId(user);
+
+    const created = await db.field.create({
+      data: {
+        organizationId,
+        customerId,
+        name: input.name,
+        areaDecare: new Prisma.Decimal(input.areaDecare),
+        cropType: input.cropType,
+        locationText: input.locationText,
+        lat: input.lat ? new Prisma.Decimal(input.lat) : null,
+        lng: input.lng ? new Prisma.Decimal(input.lng) : null,
+        sensitiveNeighborNote: input.sensitiveNeighborNote,
+      },
+      select: { id: true, name: true, areaDecare: true, cropType: true },
+    });
+
+    setAudit({
+      action: "PORTAL_FIELD_CREATED",
+      entity: "Field",
+      entityId: created.id,
+      newData: { customerId, name: created.name, cropType: created.cropType },
+    });
+
+    revalidatePath("/portal");
+    revalidatePath("/portal/randevular");
+    revalidatePath(`/dashboard/customers/${customerId}`);
+
+    return {
+      id: created.id,
+      name: created.name,
+      areaDecare: created.areaDecare.toString(),
+      cropType: created.cropType,
+    };
+  },
+});
+
+export async function createPortalFieldAction(
+  rawInput: unknown,
+): Promise<
+  ActionResult<{ id: string; name: string; areaDecare: string; cropType: string }>
+> {
+  return createPortalFieldHandler(rawInput);
+}
+
 const createPortalAppointmentHandler = safeAction({
   schema: createPortalAppointmentSchema,
   roles: ["CUSTOMER"],
-  handler: async ({ input, setAudit }) => {
+  handler: async ({ input, user, setAudit }) => {
     const { customerId } = await requireCustomerId();
-
     const field = await db.field.findFirst({
       where: { id: input.fieldId, customerId, deletedAt: null },
       select: { id: true, areaDecare: true },
@@ -33,7 +86,21 @@ const createPortalAppointmentHandler = safeAction({
       );
     }
 
+    const targetOrganizationId =
+      input.organizationId?.trim() || getEffectiveOrganizationId(user);
+    const targetOrg = await db.organization.findFirst({
+      where: { id: targetOrganizationId, isActive: true },
+      select: { id: true },
+    });
+    if (!targetOrg) {
+      throw new AppError(
+        "NOT_FOUND",
+        "Seçilen yönetici / işletme bulunamadı veya aktif değil.",
+      );
+    }
+
     const created = await createAppointmentRecord({
+      organizationId: targetOrg.id,
       customerId,
       fieldId: field.id,
       dateStr: input.date,

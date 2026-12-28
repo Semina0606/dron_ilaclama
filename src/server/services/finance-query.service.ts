@@ -460,8 +460,10 @@ export async function listReceivables(params?: {
       operationId: true,
       customerId: true,
       totalAmount: true,
+      description: true,
       dueType: true,
       dueDate: true,
+      createdAt: true,
       customer: {
         select: {
           fullName: true,
@@ -507,9 +509,13 @@ export async function listReceivables(params?: {
     });
     return {
       id: r.id,
-      operationId: r.operationId,
-      operationDate: toDateOnlyString(r.operation.operationDate),
-      fieldName: r.operation.field.name,
+      operationId: r.operationId ?? "",
+      operationDate: r.operation
+        ? toDateOnlyString(r.operation.operationDate)
+        : toDateOnlyString(r.createdAt),
+      fieldName: r.operation
+        ? r.operation.field.name
+        : r.description || "Manuel Alacak",
       customerId: r.customerId,
       customerName: r.customer.fullName,
       customerPhone: r.customer.phone,

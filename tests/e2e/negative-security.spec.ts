@@ -62,16 +62,35 @@ test.describe("FAZ 10 — Negatif Güvenlik ve Yetkilendirme Testleri", () => {
   }) => {
     test.skip(!hasSeededDb, "Canlı/staging DB ortam değişkenleri tanımlı değil.");
 
+    const probeEmail = `nonexistent-e2e-${Date.now()}@drotar.local`;
     await page.goto("/login");
-    for (let i = 1; i <= 6; i += 1) {
-      await page.fill('input[name="email"], input[type="email"]', "nonexistent-e2e@drotar.local");
-      await page.fill('input[name="password"], input[type="password"]', `YanlisSifre!${i}`);
-      await page.click('button[type="submit"]');
-      await page.waitForTimeout(300);
+
+    const emailInput = page.locator('input[name="email"], input[type="email"]').first();
+    const passwordInput = page
+      .locator('input[name="password"], input[type="password"]')
+      .first();
+    const submitButton = page.locator('button[type="submit"]').first();
+    const alertBox = page
+      .locator('[role="alert"]:not([id="__next-route-announcer__"])')
+      .first();
+
+    for (let i = 1; i <= 5; i += 1) {
+      if (await emailInput.isDisabled()) {
+        break;
+      }
+      await emailInput.fill(probeEmail);
+      await passwordInput.fill(`YanlisSifre!${i}`);
+      await submitButton.click();
+      await expect(alertBox).toBeVisible();
+
+      if (i < 5) {
+        await expect(alertBox).toContainText("E-posta adresi veya şifre hatalı.");
+        await expect(emailInput).toBeEnabled();
+      }
     }
 
-    const alertText = await page.locator('[role="alert"]').first().textContent();
-    expect(alertText).toMatch(/E-posta adresi veya şifre hatalı|Çok fazla|bekleyin/i);
+    await expect(alertBox).toContainText(/Çok fazla hatalı deneme|bekleyin/i);
+    await expect(emailInput).toBeDisabled();
   });
 
   test("CUSTOMER /dashboard ve başka müşteri verisine (IDOR) erişemez", async ({

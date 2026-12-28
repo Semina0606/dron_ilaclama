@@ -26,14 +26,14 @@ export const metadata: Metadata = {
     statusBarStyle: "default",
   },
   icons: {
-    icon: "/brand/drotar-logo.svg",
-    shortcut: "/brand/drotar-logo.svg",
+    icon: "/brand/drotar-logo.png",
+    shortcut: "/brand/drotar-logo.png",
     apple: "/icons/icon-192.png",
   },
 };
 
 export const viewport: Viewport = {
-  themeColor: "#15803D",
+  themeColor: "#121417",
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
@@ -42,8 +42,9 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       <body className="min-h-dvh bg-[var(--bg)] font-sans text-[var(--text)] antialiased">
         <ThemeProvider
           attribute="class"
-          defaultTheme="system"
-          enableSystem
+          defaultTheme="dark"
+          storageKey="drotar-theme"
+          enableSystem={false}
           disableTransitionOnChange
         >
           <PwaProvider />

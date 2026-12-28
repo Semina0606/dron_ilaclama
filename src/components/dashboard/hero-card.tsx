@@ -29,8 +29,8 @@ export function HeroCard({
           <p className="mt-1.5 max-w-2xl text-sm leading-6 text-[var(--sidebar-text)] sm:text-base">
             {subtitle}
           </p>
-          <div className="mt-4 inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/15 px-3.5 py-1.5 text-sm font-semibold text-white">
-            <Wind className="size-4 shrink-0" aria-hidden="true" />
+          <div className="mt-4 inline-flex items-center gap-2 rounded-full border border-[#F2C53D]/35 bg-[#F2C53D]/12 px-3.5 py-1.5 text-sm font-semibold text-[#F5DE8A]">
+            <Wind className="size-4 shrink-0 text-[#F2C53D]" aria-hidden="true" />
             <span>Uçuş uygunluk verisi Faz 7 ile bağlanacak</span>
           </div>
         </div>
@@ -38,14 +38,14 @@ export function HeroCard({
         <div className="flex shrink-0 flex-wrap items-center gap-2.5">
           <Link
             href="/dashboard/operations?new=1"
-            className="inline-flex min-h-11 items-center justify-center gap-2 rounded-[14px] bg-white px-4 text-sm font-bold text-[var(--sidebar-bg)] shadow-xs transition-transform duration-150 hover:bg-white/95 active:scale-[0.98]"
+            className="inline-flex min-h-11 items-center justify-center gap-2 rounded-[14px] bg-[#F2C53D] px-4 text-sm font-bold text-[#111214] shadow-xs transition-transform duration-150 hover:bg-[#FFD34E] active:scale-[0.98]"
           >
             <Plus className="size-4" aria-hidden="true" />
             <span>Operasyon</span>
           </Link>
           <Link
             href="/dashboard/appointments?new=1"
-            className="inline-flex min-h-11 items-center justify-center gap-2 rounded-[14px] border border-white/35 bg-white/15 px-4 text-sm font-semibold text-white transition-colors duration-150 hover:bg-white/25 active:scale-[0.98]"
+            className="inline-flex min-h-11 items-center justify-center gap-2 rounded-[14px] border border-[#F2C53D]/40 bg-white/10 px-4 text-sm font-semibold text-[#F2C53D] transition-colors duration-150 hover:bg-[#F2C53D]/15 active:scale-[0.98]"
           >
             <CalendarPlus className="size-4" aria-hidden="true" />
             <span>Randevu</span>

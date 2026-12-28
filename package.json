@@ -12,7 +12,7 @@
     "test:e2e": "playwright test",
     "db:generate": "prisma generate",
     "db:validate": "prisma validate",
-    "db:seed": "node prisma/seed.ts"
+    "db:seed": "node -e \"const p=require('node:path'),{createJiti}=require('jiti'),s=p.resolve('prisma/seed.ts');createJiti(s,{alias:{'@':p.resolve('src')}}).import(s)\""
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1189.0",

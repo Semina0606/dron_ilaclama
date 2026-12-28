@@ -12,6 +12,7 @@ import {
   updateFieldSchema,
 } from "@/lib/validators/customer";
 import { safeAction, type ActionResult } from "@/server/action";
+import { getEffectiveOrganizationId } from "@/server/dal/guards";
 import {
   createCustomerRecord,
   createFieldRecord,
@@ -25,8 +26,9 @@ import { anonymizeCustomerRecord } from "@/server/services/kvkk.service";
 const createCustomerHandler = safeAction({
   schema: createCustomerSchema,
   roles: ["ADMIN", "OPERATOR"],
-  handler: async ({ input, setAudit }) => {
-    const created = await createCustomerRecord(input);
+  handler: async ({ input, user, setAudit }) => {
+    const organizationId = getEffectiveOrganizationId(user);
+    const created = await createCustomerRecord(input, organizationId);
     setAudit({
       action: "CUSTOMER_CREATED",
       entity: "Customer",
@@ -110,8 +112,11 @@ export async function deleteCustomerAction(
 const createFieldHandler = safeAction({
   schema: createFieldSchema,
   roles: ["ADMIN", "OPERATOR"],
-  handler: async ({ input, setAudit }) => {
-    const created = await createFieldRecord(input);
+  handler: async ({ input, user, setAudit }) => {
+    const created = await createFieldRecord(
+      input,
+      getEffectiveOrganizationId(user),
+    );
     setAudit({
       action: "FIELD_CREATED",
       entity: "Field",
@@ -123,14 +128,27 @@ const createFieldHandler = safeAction({
       },
     });
     revalidatePath("/dashboard/customers");
+    revalidatePath("/dashboard/operations");
     revalidatePath(`/dashboard/customers/${created.customerId}`);
-    return { id: created.id };
+    return {
+      id: created.id,
+      name: created.name,
+      areaDecare: created.areaDecare.toFixed(2),
+      cropType: created.cropType,
+    };
   },
 });
 
 export async function createFieldAction(
   rawInput: unknown,
-): Promise<ActionResult<{ id: string }>> {
+): Promise<
+  ActionResult<{
+    id: string;
+    name: string;
+    areaDecare: string;
+    cropType: string;
+  }>
+> {
   return createFieldHandler(rawInput);
 }
 

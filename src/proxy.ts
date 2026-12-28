@@ -4,6 +4,7 @@ const NOINDEX_PREFIXES = [
   "/dashboard",
   "/portal",
   "/login",
+  "/kayit",
   "/sifremi-unuttum",
   "/sifre-sifirla",
   "/davet",
@@ -27,7 +28,7 @@ function buildCsp(nonce: string, isProd: boolean): string {
     "default-src 'self'",
     isProd
       ? `script-src 'self' 'nonce-${nonce}' 'strict-dynamic' https://challenges.cloudflare.com`
-      : `script-src 'self' 'nonce-${nonce}' https://challenges.cloudflare.com`,
+      : `script-src 'self' 'nonce-${nonce}' 'unsafe-eval' https://challenges.cloudflare.com`,
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data: blob: https:",
     "font-src 'self'",

@@ -143,6 +143,7 @@ export async function getCustomerStatement(
         select: {
           id: true,
           totalAmount: true,
+          description: true,
           createdAt: true,
           operation: {
             select: {
@@ -189,13 +190,17 @@ export async function getCustomerStatement(
 
   const entries: RawEntry[] = [];
   for (const r of receivables) {
-    const opDate = toDateOnlyString(r.operation.operationDate);
+    const opDate = r.operation
+      ? toDateOnlyString(r.operation.operationDate)
+      : toDateOnlyString(r.createdAt);
     entries.push({
       id: `rec_${r.id}`,
       date: opDate,
       sortTime: r.createdAt.getTime(),
       kind: "RECEIVABLE",
-      description: `Operasyon — ${r.operation.field.name} (${r.operation.sprayedDecare.toString()} dönüm)`,
+      description: r.operation
+        ? `Operasyon — ${r.operation.field.name} (${r.operation.sprayedDecare.toString()} dönüm)`
+        : r.description || "Manuel Alacak",
       debit: toMoney(r.totalAmount.toString()),
       credit: toMoney("0"),
       method: null,

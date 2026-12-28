@@ -31,7 +31,7 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
       <main className="flex flex-col items-center justify-center bg-[var(--bg)] px-4 py-8 sm:px-6">
         <div className="mb-6 flex items-center gap-2.5 lg:hidden">
           <Image
-            src="/brand/drotar-logo.svg"
+            src="/brand/drotar-logo.png"
             alt="DROTAR logosu"
             width={36}
             height={36}

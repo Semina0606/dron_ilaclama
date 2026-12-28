@@ -19,6 +19,7 @@ import {
 import { toast } from "sonner";
 import { CompleteOperationSheet } from "@/components/operations/complete-operation-sheet";
 import { OperationCancelDialog } from "@/components/operations/operation-cancel-dialog";
+import { OperationTotalEditDialog } from "@/components/operations/operation-total-edit-dialog";
 import {
   CHEMICAL_SUPPLIER_LABELS,
   DUE_TYPE_LABELS,
@@ -92,6 +93,7 @@ export function OperationsListSection({
   const [sprayLogTarget, setSprayLogTarget] = useState<OperationDTO | null>(null);
   const [completeTarget, setCompleteTarget] = useState<OperationDTO | null>(null);
   const [cancelTarget, setCancelTarget] = useState<OperationDTO | null>(null);
+  const [totalEditTarget, setTotalEditTarget] = useState<OperationDTO | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [, startTransition] = useTransition();
 
@@ -259,12 +261,25 @@ export function OperationsListSection({
                   <div className="flex items-center gap-3">
                     {isAdmin && op.pricing ? (
                       <div className="text-right">
-                        <MoneyText
-                          amount={op.pricing.totalAmount}
-                          size="lg"
-                          align="right"
-                          tone={op.status === "CANCELLED" ? "muted" : "default"}
-                        />
+                        <div className="inline-flex items-center justify-end gap-1.5">
+                          <MoneyText
+                            amount={op.pricing.totalAmount}
+                            size="lg"
+                            align="right"
+                            tone={op.status === "CANCELLED" ? "muted" : "default"}
+                          />
+                          {op.status !== "CANCELLED" ? (
+                            <button
+                              type="button"
+                              onClick={() => setTotalEditTarget(op)}
+                              aria-label="Genel toplamı düzenle"
+                              title="Genel toplamı elle değiştir"
+                              className="inline-flex size-11 items-center justify-center rounded-[var(--radius-input)] border border-[var(--border)] bg-[var(--surface-2)] text-[var(--text-muted)] transition-colors hover:border-[var(--primary)] hover:text-[var(--primary-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
+                            >
+                              <Edit3 className="size-4" aria-hidden="true" />
+                            </button>
+                          ) : null}
+                        </div>
                         <p className="text-[11px] tabular-nums text-[var(--text-muted)]">
                           KDV: <MoneyText amount={op.pricing.vatAmount} size="sm" className="text-[11px]" />
                         </p>
@@ -304,6 +319,12 @@ export function OperationsListSection({
                           <DropdownMenuItem onClick={() => onEditOperation(op)}>
                             <Edit3 className="size-4" aria-hidden="true" />
                             <span>Düzenle</span>
+                          </DropdownMenuItem>
+                        ) : null}
+                        {isAdmin && op.status !== "CANCELLED" && op.pricing ? (
+                          <DropdownMenuItem onClick={() => setTotalEditTarget(op)}>
+                            <Edit3 className="size-4" aria-hidden="true" />
+                            <span>Genel Toplamı Düzenle</span>
                           </DropdownMenuItem>
                         ) : null}
                         {isAdmin ? (
@@ -404,6 +425,12 @@ export function OperationsListSection({
         operation={cancelTarget}
         onOpenChange={(open) => !open && setCancelTarget(null)}
         onSuccess={onRefresh}
+      />
+
+      <OperationTotalEditDialog
+        operation={totalEditTarget}
+        onOpenChange={(open) => !open && setTotalEditTarget(null)}
+        onSaved={onRefresh}
       />
     </div>
   );

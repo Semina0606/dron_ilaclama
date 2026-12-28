@@ -7,6 +7,7 @@ import {
 } from "lucide-react";
 import { HeroCard } from "@/components/dashboard/hero-card";
 import { InventoryAlertsCard } from "@/components/dashboard/inventory-alerts-card";
+import { RecentCustomersCard } from "@/components/dashboard/recent-customers-card";
 import { RevenueChartCard } from "@/components/dashboard/revenue-chart-card";
 import { SeasonSummaryCard } from "@/components/dashboard/season-summary-card";
 import { SetupWizardCard } from "@/components/dashboard/setup-wizard-card";
@@ -14,9 +15,10 @@ import { TodayPlanWidget } from "@/components/dashboard/today-plan-widget";
 import { UpcomingPaymentsWidget } from "@/components/dashboard/upcoming-payments-widget";
 import { KpiCard } from "@/components/shared/kpi-card";
 import { FlightSuitabilityCard } from "@/components/weather/flight-suitability-card";
+import { db } from "@/lib/db";
 import { getIstanbulTodayString } from "@/lib/date";
 import { getIstanbulGreeting } from "@/lib/format";
-import { requireRole } from "@/server/dal/guards";
+import { getEffectiveOrganizationId, requireRole } from "@/server/dal/guards";
 import {
   deriveSetupWizardSteps,
   getOrCreateBusinessProfile,
@@ -42,10 +44,12 @@ export default async function DashboardHomePage() {
   const firstName = (user.name || user.email).split(/\s+/)[0] ?? "Kullanıcı";
 
   const todayStr = getIstanbulTodayString();
+  const organizationId = getEffectiveOrganizationId(user);
 
   const [
     profile,
     customerCount,
+    recentCustomerRows,
     pricing,
     snapshot,
     weatherForecast,
@@ -57,6 +61,23 @@ export default async function DashboardHomePage() {
   ] = await Promise.all([
     isAdmin ? getOrCreateBusinessProfile() : Promise.resolve(null),
     isAdmin ? countActiveCustomers().catch(() => 0) : Promise.resolve(0),
+    isAdmin
+      ? db.customer
+          .findMany({
+            where: { organizationId, deletedAt: null },
+            orderBy: { createdAt: "desc" },
+            take: 5,
+            select: {
+              id: true,
+              fullName: true,
+              phone: true,
+              region: true,
+              userId: true,
+              createdAt: true,
+            },
+          })
+          .catch(() => [])
+      : Promise.resolve([]),
     isAdmin ? getOrCreatePricingSettings().catch(() => null) : Promise.resolve(null),
     isAdmin ? getAdminDashboardSnapshot().catch(() => null) : Promise.resolve(null),
     getWeatherForFieldOrDefault().catch(() => null),
@@ -204,6 +225,21 @@ export default async function DashboardHomePage() {
             isAdmin={isAdmin}
           />
         </div>
+
+        {isAdmin ? (
+          <div className="order-6 md:col-span-12">
+            <RecentCustomersCard
+              customers={recentCustomerRows.map((c) => ({
+                id: c.id,
+                fullName: c.fullName,
+                phone: c.phone,
+                region: c.region,
+                hasPortalAccess: Boolean(c.userId),
+                createdAt: c.createdAt.toISOString(),
+              }))}
+            />
+          </div>
+        ) : null}
       </div>
     </div>
   );

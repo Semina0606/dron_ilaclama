@@ -29,11 +29,11 @@ export function AuthBrandPanel() {
       {/* Yumuşak aurora ışık lekeleri (%20 opaklık) */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute -top-24 -left-24 size-96 rounded-full bg-emerald-300 opacity-20 blur-3xl"
+        className="pointer-events-none absolute -top-24 -left-24 size-96 rounded-full bg-[#F2C53D] opacity-20 blur-3xl"
       />
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute -right-24 bottom-12 size-96 rounded-full bg-amber-300 opacity-20 blur-3xl"
+        className="pointer-events-none absolute -right-24 bottom-12 size-96 rounded-full bg-amber-400 opacity-20 blur-3xl"
       />
 
       {/* İnce tarla sırası SVG çizgi deseni (%8 opaklık) */}
@@ -64,16 +64,16 @@ export function AuthBrandPanel() {
       </svg>
 
       <div className="relative z-10 flex items-center gap-3.5">
-        <div className="flex size-12 items-center justify-center rounded-2xl bg-white/15 p-2 ring-1 ring-white/25">
+        <div className="flex size-12 items-center justify-center rounded-full bg-black/50 p-1 ring-2 ring-[#F2C53D]/60">
           <Image
-            src="/brand/drotar-logo.svg"
+            src="/brand/drotar-logo.png"
             alt="DROTAR logosu"
-            width={36}
-            height={36}
+            width={40}
+            height={40}
             priority
           />
         </div>
-        <span className="text-xl font-extrabold tracking-[0.08em]">DROTAR</span>
+        <span className="text-xl font-extrabold tracking-[0.08em] text-[#F2C53D]">DROTAR</span>
       </div>
 
       <div className="relative z-10 max-w-md space-y-8">
@@ -90,11 +90,11 @@ export function AuthBrandPanel() {
         <ul className="space-y-4">
           {FEATURES.map(({ icon: Icon, title, description }) => (
             <li key={title} className="flex items-start gap-3.5">
-              <span className="mt-0.5 flex size-10 shrink-0 items-center justify-center rounded-xl bg-white/15 ring-1 ring-white/20">
-                <Icon className="size-5 text-white" aria-hidden="true" />
+              <span className="mt-0.5 flex size-10 shrink-0 items-center justify-center rounded-xl bg-[#F2C53D]/15 ring-1 ring-[#F2C53D]/35">
+                <Icon className="size-5 text-[#F2C53D]" aria-hidden="true" />
               </span>
               <div>
-                <p className="font-semibold text-white">{title}</p>
+                <p className="font-semibold text-[#F2C53D]">{title}</p>
                 <p className="text-sm text-white/80">{description}</p>
               </div>
             </li>

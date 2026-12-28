@@ -16,7 +16,7 @@ export default function PublicAppointmentPage() {
       <div className="mb-6 flex items-center justify-between gap-3">
         <Link href="/" className="flex items-center gap-2.5">
           <Image
-            src="/brand/drotar-logo.svg"
+            src="/brand/drotar-logo.png"
             alt="DROTAR logosu"
             width={36}
             height={36}
