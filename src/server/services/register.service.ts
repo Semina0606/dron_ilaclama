@@ -7,6 +7,7 @@ import { AppError } from "@/server/action";
 import { DEFAULT_ORGANIZATION_ID } from "@/server/dal/guards";
 import { logAudit } from "@/server/services/audit.service";
 import { formatRateLimitMessage } from "@/server/services/auth.service";
+import { notifyStaffInApp } from "@/server/services/in-app-notification.service";
 import { logger, maskPiiString } from "@/server/services/logger";
 import * as ratelimit from "@/server/services/ratelimit.service";
 
@@ -278,6 +279,23 @@ export async function registerCustomerAccount(params: {
     },
     ip: params.ip,
   });
+
+  try {
+    await notifyStaffInApp({
+      organizationId: targetOrganization.id,
+      roles: ["ADMIN"],
+      type: "SYSTEM",
+      title: `Yeni müşteri kaydı: ${params.input.fullName}`,
+      body: `${params.input.region} bölgesinden portal hesabı oluşturuldu.`,
+      href: `/dashboard/customers/${created.customer.id}`,
+      dedupeKeyBase: `customer_reg:${created.customer.id}`,
+    });
+  } catch (err) {
+    logger.warn(
+      { errName: err instanceof Error ? err.name : "UnknownError" },
+      "Yeni müşteri kaydı bildirimi gönderilemedi.",
+    );
+  }
 
   let signedIn = false;
   try {

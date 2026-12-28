@@ -13,6 +13,7 @@ export interface InAppNotificationDTO {
 }
 
 export async function createInAppNotificationForUser(params: {
+  organizationId?: string;
   userId: string;
   type: InAppNotificationType;
   title: string;
@@ -23,6 +24,7 @@ export async function createInAppNotificationForUser(params: {
   try {
     await db.inAppNotification.create({
       data: {
+        ...(params.organizationId ? { organizationId: params.organizationId } : {}),
         userId: params.userId,
         type: params.type,
         title: params.title.slice(0, 160),
@@ -44,6 +46,7 @@ export async function createInAppNotificationForUser(params: {
 }
 
 export async function notifyStaffInApp(params: {
+  organizationId?: string;
   roles?: ReadonlyArray<"ADMIN" | "OPERATOR">;
   type: InAppNotificationType;
   title: string;
@@ -56,6 +59,7 @@ export async function notifyStaffInApp(params: {
     where: {
       isActive: true,
       role: { in: [...roles] },
+      ...(params.organizationId ? { organizationId: params.organizationId } : {}),
     },
     select: { id: true },
     take: 50,
@@ -67,6 +71,7 @@ export async function notifyStaffInApp(params: {
       ? `${params.dedupeKeyBase}:${user.id}`
       : undefined;
     const res = await createInAppNotificationForUser({
+      organizationId: params.organizationId,
       userId: user.id,
       type: params.type,
       title: params.title,

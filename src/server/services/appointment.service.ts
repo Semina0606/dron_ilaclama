@@ -22,6 +22,7 @@ export {
 } from "@/server/services/appointment-capacity.service";
 
 export async function createAppointmentRecord(params: {
+  organizationId?: string;
   customerId: string | null;
   fieldId: string | null;
   dateStr: string;
@@ -42,13 +43,18 @@ export async function createAppointmentRecord(params: {
       timeSlot: params.timeSlot,
     });
 
+    let resolvedOrgId = params.organizationId;
+
     if (params.customerId) {
       const cust = await tx.customer.findFirst({
         where: { id: params.customerId, deletedAt: null },
-        select: { id: true },
+        select: { id: true, organizationId: true },
       });
       if (!cust) {
         throw new AppError("NOT_FOUND", "Seçilen müşteri kaydı bulunamadı.");
+      }
+      if (!resolvedOrgId) {
+        resolvedOrgId = cust.organizationId;
       }
     }
 
@@ -71,6 +77,7 @@ export async function createAppointmentRecord(params: {
 
     return tx.appointment.create({
       data: {
+        ...(resolvedOrgId ? { organizationId: resolvedOrgId } : {}),
         customerId: params.customerId,
         fieldId: params.fieldId,
         date: targetDate,
@@ -87,6 +94,7 @@ export async function createAppointmentRecord(params: {
       },
       select: {
         id: true,
+        organizationId: true,
         date: true,
         timeSlot: true,
         status: true,
@@ -99,6 +107,7 @@ export async function createAppointmentRecord(params: {
   });
 
   await notifyAppointmentStatus({
+    organizationId: created.organizationId,
     to: created.customer?.email ?? created.leadEmail ?? null,
     customerName: created.customer?.fullName ?? created.leadFullName ?? "Müşteri",
     customerUserId: created.customer?.userId ?? null,

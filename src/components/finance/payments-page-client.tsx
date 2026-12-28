@@ -8,13 +8,19 @@ import {
   CalendarClock,
   HandCoins,
   Settings,
+  UserPlus,
   Wallet,
 } from "lucide-react";
 import { PaymentCollectionDialog } from "@/components/finance/payment-collection-dialog";
 import { PaymentsAgingTab } from "@/components/finance/payments-aging-tab";
 import { PaymentsChecksTab } from "@/components/finance/payments-checks-tab";
+import {
+  PaymentsCustomersPanel,
+  type PaymentCustomerRow,
+} from "@/components/finance/payments-customers-panel";
 import { PaymentsNotificationHistoryTab } from "@/components/finance/payments-notification-history-tab";
 import { PaymentsReceivablesTab } from "@/components/finance/payments-receivables-tab";
+import { QuickAddCustomerDialog } from "@/components/finance/quick-add-customer-dialog";
 import type { SimpleCustomerOption } from "@/components/finance/transaction-form-dialog";
 import { PageHeader } from "@/components/shared/page-header";
 import { SegmentedControl } from "@/components/shared/segmented-control";
@@ -48,6 +54,7 @@ export interface PaymentsPageClientProps {
   aging: ReceivablesAgingReportDTO;
   checks: CheckRowDTO[];
   customers: SimpleCustomerOption[];
+  customerRows: PaymentCustomerRow[];
   businessContext: { companyName: string; phone: string; iban: string };
   initialLogs: {
     items: NotificationLogRowDTO[];
@@ -67,6 +74,7 @@ export function PaymentsPageClient({
   aging,
   checks,
   customers,
+  customerRows,
   businessContext,
   initialLogs,
 }: PaymentsPageClientProps) {
@@ -75,6 +83,7 @@ export function PaymentsPageClient({
   const [paymentModalCustomerId, setPaymentModalCustomerId] = useState<
     string | null
   >(null);
+  const [addCustomerOpen, setAddCustomerOpen] = useState(false);
 
   return (
     <div className="space-y-5">
@@ -90,6 +99,14 @@ export function PaymentsPageClient({
               <Settings className="size-4" aria-hidden="true" />
               <span>Şablonlar</span>
             </Link>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setAddCustomerOpen(true)}
+            >
+              <UserPlus className="size-4" aria-hidden="true" />
+              <span>Müşteri Ekle</span>
+            </Button>
             <Button type="button" onClick={() => setPaymentModalCustomerId("")}>
               <HandCoins className="size-4" aria-hidden="true" />
               <span>Tahsilat Al</span>
@@ -149,14 +166,21 @@ export function PaymentsPageClient({
       />
 
       {tab === "receivables" ? (
-        <PaymentsReceivablesTab
-          todayStr={todayStr}
-          receivables={receivables}
-          initialStatusFilter={initialStatusFilter}
-          businessContext={businessContext}
-          onCollectPayment={setPaymentModalCustomerId}
-          onChanged={() => router.refresh()}
-        />
+        <div className="space-y-5">
+          <PaymentsReceivablesTab
+            todayStr={todayStr}
+            receivables={receivables}
+            initialStatusFilter={initialStatusFilter}
+            businessContext={businessContext}
+            onCollectPayment={setPaymentModalCustomerId}
+            onChanged={() => router.refresh()}
+          />
+          <PaymentsCustomersPanel
+            customers={customerRows}
+            onCollect={setPaymentModalCustomerId}
+            onAddCustomer={() => setAddCustomerOpen(true)}
+          />
+        </div>
       ) : tab === "aging" ? (
         <PaymentsAgingTab aging={aging} />
       ) : tab === "checks" ? (
@@ -172,6 +196,12 @@ export function PaymentsPageClient({
         customers={customers}
         initialCustomerId={paymentModalCustomerId ?? ""}
         onSaved={() => router.refresh()}
+      />
+
+      <QuickAddCustomerDialog
+        open={addCustomerOpen}
+        onOpenChange={setAddCustomerOpen}
+        onCreated={() => router.refresh()}
       />
     </div>
   );

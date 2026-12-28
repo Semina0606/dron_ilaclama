@@ -63,7 +63,7 @@ export function AcceptInviteForm({
         </p>
         <Link
           href="/login"
-          className="inline-flex min-h-11 items-center justify-center rounded-full bg-[var(--primary)] px-6 text-sm font-semibold text-white"
+          className="inline-flex min-h-11 items-center justify-center rounded-full bg-[var(--primary)] px-6 text-sm font-semibold text-[var(--on-primary)]"
         >
           Giriş Yap
         </Link>

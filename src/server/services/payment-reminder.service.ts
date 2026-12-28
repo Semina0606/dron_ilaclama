@@ -72,6 +72,7 @@ export async function renderPaymentReminderForReceivable(params: {
         totalAmount: true,
         dueType: true,
         dueDate: true,
+        createdAt: true,
         customer: {
           select: {
             fullName: true,
@@ -112,8 +113,10 @@ export async function renderPaymentReminderForReceivable(params: {
 
   const vars: TemplateVariableValues = {
     Ad: receivable.customer.fullName,
-    Tarih: formatDateTR(receivable.operation.operationDate),
-    Dönüm: formatDecareTR(receivable.operation.sprayedDecare.toString()),
+    Tarih: formatDateTR(receivable.operation?.operationDate ?? receivable.createdAt),
+    Dönüm: receivable.operation
+      ? formatDecareTR(receivable.operation.sprayedDecare.toString())
+      : "—",
     KalanTutar: formatMoneyTR(derived.remainingAmount),
     Vade: dueDateStr ? formatDateTR(dueDateStr) : "Hasatta",
     Firma: biz.companyName,

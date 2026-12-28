@@ -3,6 +3,11 @@ import { redirect } from "next/navigation";
 import { ReportsPageClient } from "@/components/reports/reports-page-client";
 import { getIstanbulTodayString } from "@/lib/date";
 import { getCurrentUser } from "@/server/dal/guards";
+import {
+  getReportsFullLedger,
+  type LedgerKindFilter,
+  type LedgerScope,
+} from "@/server/services/reports-ledger.service";
 import { getAdminReportsDashboard } from "@/server/services/reports.service";
 import { getSeasonSummary } from "@/server/services/season-followup.service";
 
@@ -35,10 +40,49 @@ export default async function ReportsPage({
   const endDate = ISO_DATE_RE.test(rawEnd) ? rawEnd : todayStr;
   const normalizedStart = startDate <= endDate ? startDate : endDate;
 
-  const report = await getAdminReportsDashboard(
-    { startDate: normalizedStart, endDate },
-    user,
-  );
+  const rawScope =
+    typeof sp.ledgerScope === "string" ? sp.ledgerScope.toUpperCase() : "ALL";
+  const ledgerScope: LedgerScope = rawScope === "RANGE" ? "RANGE" : "ALL";
 
-  return <ReportsPageClient report={report} seasonSummary={seasonSummary} />;
+  const rawKind =
+    typeof sp.ledgerKind === "string" ? sp.ledgerKind.toUpperCase() : "ALL";
+  const ledgerKind: LedgerKindFilter =
+    rawKind === "INCOME" || rawKind === "EXPENSE" || rawKind === "OPERATION"
+      ? rawKind
+      : "ALL";
+
+  const ledgerQuery = typeof sp.ledgerQ === "string" ? sp.ledgerQ.trim() : "";
+  const ledgerPage = Math.max(
+    1,
+    Number.parseInt(
+      typeof sp.ledgerPage === "string" ? sp.ledgerPage : "1",
+      10,
+    ) || 1,
+  );
+  const activeTab = typeof sp.tab === "string" ? sp.tab : "gelir-gider";
+
+  const [report, ledger] = await Promise.all([
+    getAdminReportsDashboard({ startDate: normalizedStart, endDate }, user),
+    getReportsFullLedger(
+      {
+        scope: ledgerScope,
+        startDate: normalizedStart,
+        endDate,
+        kind: ledgerKind,
+        query: ledgerQuery,
+        page: ledgerPage,
+        pageSize: 20,
+      },
+      user,
+    ),
+  ]);
+
+  return (
+    <ReportsPageClient
+      report={report}
+      seasonSummary={seasonSummary}
+      ledger={ledger}
+      initialTab={activeTab}
+    />
+  );
 }

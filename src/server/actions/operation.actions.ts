@@ -13,9 +13,14 @@ import {
   operatorUpdateOperationSchema,
   startOperationSchema,
   updateOperationAdminSchema,
+  updateOperationTotalSchema,
 } from "@/lib/validators/operation";
 import { AppError, safeAction, type ActionResult } from "@/server/action";
-import { AuthError, requireRole } from "@/server/dal/guards";
+import {
+  AuthError,
+  getEffectiveOrganizationId,
+  requireRole,
+} from "@/server/dal/guards";
 import { listOperationPhotos } from "@/server/services/operation-query.service";
 import {
   cancelOperationRecord,
@@ -27,12 +32,16 @@ import {
   uploadOperationPhotoRecord,
   type OperationPhotoDTO,
 } from "@/server/services/operation.service";
+import { updateOperationTotalRecord } from "@/server/services/operation-total.service";
 
 const createOperationHandler = safeAction({
   schema: createOperationSchema,
   roles: ["ADMIN"],
-  handler: async ({ input, setAudit }) => {
-    const { created } = await createOperationRecord(input);
+  handler: async ({ input, user, setAudit }) => {
+    const { created } = await createOperationRecord(
+      input,
+      getEffectiveOrganizationId(user),
+    );
 
     setAudit({
       action: "OPERATION_CREATED",
@@ -52,6 +61,7 @@ const createOperationHandler = safeAction({
 
     revalidatePath("/dashboard");
     revalidatePath("/dashboard/operations");
+    revalidatePath("/dashboard/reports");
     revalidatePath("/dashboard/appointments");
     revalidatePath("/dashboard/inventory");
     revalidatePath(`/dashboard/customers/${created.customerId}`);
@@ -97,6 +107,7 @@ const updateOperationAdminHandler = safeAction({
     });
 
     revalidatePath("/dashboard/operations");
+    revalidatePath("/dashboard/reports");
     revalidatePath(`/dashboard/customers/${updated.customerId}`);
 
     return { id: updated.id };
@@ -107,6 +118,48 @@ export async function updateOperationAdminAction(
   rawInput: unknown,
 ): Promise<ActionResult<{ id: string }>> {
   return updateOperationAdminHandler(rawInput);
+}
+
+const updateOperationTotalHandler = safeAction({
+  schema: updateOperationTotalSchema,
+  roles: ["ADMIN"],
+  handler: async ({ input, setAudit }) => {
+    const result = await updateOperationTotalRecord(input);
+
+    setAudit({
+      action: "OPERATION_TOTAL_UPDATED",
+      entity: "SprayingOperation",
+      entityId: result.id,
+      oldData: {
+        subtotal: result.oldSubtotal,
+        vatAmount: result.oldVatAmount,
+        totalAmount: result.oldTotalAmount,
+      },
+      newData: {
+        subtotal: result.newSubtotal,
+        vatAmount: result.newVatAmount,
+        totalAmount: result.newTotalAmount,
+        reason: input.reason || null,
+      },
+    });
+
+    revalidateTag(FINANCE_CACHE_TAG, "max");
+    revalidateTag(DASHBOARD_CACHE_TAG, "max");
+    revalidatePath("/dashboard");
+    revalidatePath("/dashboard/operations");
+    revalidatePath("/dashboard/finance");
+    revalidatePath("/dashboard/payments");
+    revalidatePath("/dashboard/reports");
+    revalidatePath(`/dashboard/customers/${result.customerId}`);
+
+    return { id: result.id, totalAmount: result.newTotalAmount };
+  },
+});
+
+export async function updateOperationTotalAction(
+  rawInput: unknown,
+): Promise<ActionResult<{ id: string; totalAmount: string }>> {
+  return updateOperationTotalHandler(rawInput);
 }
 
 const operatorUpdateOperationHandler = safeAction({
@@ -191,6 +244,7 @@ const completeOperationHandler = safeAction({
     revalidateTag(DASHBOARD_CACHE_TAG, "max");
     revalidatePath("/dashboard");
     revalidatePath("/dashboard/operations");
+    revalidatePath("/dashboard/reports");
     revalidatePath("/dashboard/appointments");
     revalidatePath("/dashboard/inventory");
     revalidatePath("/dashboard/finance");

@@ -5,7 +5,7 @@ import { PortalAppointmentsClient } from "@/components/portal/portal-appointment
 import { PortalOperationsClient } from "@/components/portal/portal-operations-client";
 import { db } from "@/lib/db";
 import { getIstanbulGreeting } from "@/lib/format";
-import { AuthError, requireCustomerId, requireRole } from "@/server/dal/guards";
+import { AuthError, getEffectiveOrganizationId, requireCustomerId, requireRole } from "@/server/dal/guards";
 import { listAppointments } from "@/server/services/appointment-query.service";
 import { getOrCreateBusinessProfile } from "@/server/services/business-profile.service";
 import { listPortalCompletedOperations } from "@/server/services/feedback.service";
@@ -44,7 +44,8 @@ export default async function PortalHomePage() {
     );
   }
 
-  const [fields, apptList, profile, completedOperations] = await Promise.all([
+  const defaultOrganizationId = getEffectiveOrganizationId(user);
+  const [fields, apptList, profile, completedOperations, organizations] = await Promise.all([
     db.field.findMany({
       where: { customerId, deletedAt: null },
       orderBy: { name: "asc" },
@@ -54,6 +55,22 @@ export default async function PortalHomePage() {
     listAppointments({ customerId, page: 1, pageSize: 50 }),
     getOrCreateBusinessProfile(),
     listPortalCompletedOperations(customerId),
+    db.organization.findMany({
+      where: { isActive: true },
+      orderBy: { name: "asc" },
+      take: 100,
+      select: {
+        id: true,
+        name: true,
+        slug: true,
+        users: {
+          where: { role: "ADMIN", isActive: true },
+          orderBy: { createdAt: "asc" },
+          take: 1,
+          select: { name: true },
+        },
+      },
+    }),
   ]);
 
   return (
@@ -70,7 +87,7 @@ export default async function PortalHomePage() {
           </div>
           <Link
             href="/portal/randevular"
-            className="inline-flex min-h-11 items-center gap-2 rounded-full bg-white px-4 text-sm font-bold text-[#0F241A] shadow-sm hover:opacity-95"
+            className="inline-flex min-h-11 items-center gap-2 rounded-full bg-[#F2C53D] px-4 text-sm font-bold text-[#111214] shadow-sm hover:bg-[#FFD34E]"
           >
             <CalendarPlus className="size-4" aria-hidden="true" />
             <span>Randevu Sayfası</span>
@@ -79,6 +96,13 @@ export default async function PortalHomePage() {
       </section>
 
       <PortalAppointmentsClient
+        organizations={organizations.map((org) => ({
+          id: org.id,
+          name: org.name,
+          slug: org.slug,
+          managerName: org.users[0]?.name ?? null,
+        }))}
+        defaultOrganizationId={defaultOrganizationId}
         fields={fields.map((f) => ({
           id: f.id,
           name: f.name,

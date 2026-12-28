@@ -12,6 +12,7 @@ const mockTransaction = vi.fn();
 const mockRateCheck = vi.fn();
 const mockRateHit = vi.fn();
 const mockLogAudit = vi.fn();
+const mockNotifyStaffInApp = vi.fn();
 const mockSignInEmail = vi.fn();
 
 vi.mock("@/lib/db", () => ({
@@ -37,6 +38,10 @@ vi.mock("@/server/services/ratelimit.service", () => ({
 
 vi.mock("@/server/services/audit.service", () => ({
   logAudit: (...args: unknown[]) => mockLogAudit(...args),
+}));
+
+vi.mock("@/server/services/in-app-notification.service", () => ({
+  notifyStaffInApp: (...args: unknown[]) => mockNotifyStaffInApp(...args),
 }));
 
 vi.mock("@/lib/auth", () => ({
@@ -195,6 +200,13 @@ describe("Çok kiracılı kayıt (Müşteri ve Yönetici/Şirket)", () => {
           userId: "u_new_1",
           organizationId: "org_default_drotar",
         }),
+      }),
+    );
+    expect(mockNotifyStaffInApp).toHaveBeenCalledWith(
+      expect.objectContaining({
+        organizationId: "org_default_drotar",
+        roles: ["ADMIN"],
+        href: "/dashboard/customers/cust_1",
       }),
     );
   });

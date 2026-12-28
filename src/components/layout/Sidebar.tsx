@@ -48,7 +48,7 @@ export function Sidebar({
     <aside
       aria-label="Ana menü"
       className={cn(
-        "sticky top-3 hidden h-[calc(100dvh-24px)] shrink-0 flex-col rounded-[24px] bg-[var(--sidebar-bg)] text-[var(--sidebar-text)] shadow-[var(--shadow-lg)] transition-[width] duration-200 lg:flex",
+        "sticky top-3 hidden h-[calc(100dvh-24px)] shrink-0 flex-col rounded-[24px] border border-[#F2C53D]/20 bg-[var(--sidebar-bg)] text-[var(--sidebar-text)] shadow-[var(--shadow-lg)] transition-[width] duration-200 lg:flex",
         collapsed ? "w-[72px] px-2 py-4" : "w-[264px] px-3 py-4",
       )}
     >
@@ -64,7 +64,7 @@ export function Sidebar({
           title="DROTAR Genel Bakış"
         >
           <Image
-            src="/brand/drotar-logo.svg"
+            src="/brand/drotar-logo.png"
             alt="DROTAR"
             width={34}
             height={34}
@@ -72,7 +72,7 @@ export function Sidebar({
             className="shrink-0"
           />
           {!collapsed ? (
-            <span className="text-lg font-extrabold tracking-[0.08em] text-white">
+            <span className="text-lg font-extrabold tracking-[0.08em] text-[#F2C53D]">
               DROTAR
             </span>
           ) : null}
@@ -109,8 +109,8 @@ export function Sidebar({
                 "relative flex min-h-11 items-center gap-3 rounded-[14px] text-sm transition-colors duration-150",
                 collapsed ? "justify-center px-2" : "px-3",
                 active
-                  ? "bg-white/12 font-semibold text-white before:absolute before:top-2.5 before:bottom-2.5 before:left-0 before:w-1 before:rounded-r-full before:bg-[var(--sidebar-active)]"
-                  : "text-[var(--sidebar-text)] hover:bg-white/8 hover:text-white",
+                  ? "bg-[#F2C53D]/15 font-semibold text-[#F2C53D] before:absolute before:top-2.5 before:bottom-2.5 before:left-0 before:w-1 before:rounded-r-full before:bg-[var(--sidebar-active)]"
+                  : "text-[var(--sidebar-text)] hover:bg-white/8 hover:text-[#F2C53D]",
               )}
             >
               <NavIcon icon={item.icon} className="size-5 shrink-0" />
@@ -120,7 +120,7 @@ export function Sidebar({
                   {badgeCount > 0 ? (
                     <span
                       aria-label={`${badgeCount} bekleyen randevu`}
-                      className="ml-auto inline-flex min-w-5 items-center justify-center rounded-full bg-[var(--sidebar-active)] px-2 text-xs font-bold leading-5 text-[var(--on-primary)] dark:text-[var(--on-primary)]"
+                      className="ml-auto inline-flex min-w-5 items-center justify-center rounded-full bg-[var(--sidebar-active)] px-2 text-xs font-bold leading-5 text-[#111214]"
                     >
                       {badgeCount}
                     </span>
@@ -146,7 +146,7 @@ export function Sidebar({
         <div className="flex min-w-0 items-center gap-2.5">
           <span
             aria-hidden="true"
-            className="flex size-9 shrink-0 items-center justify-center rounded-full bg-[var(--sidebar-active)] text-xs font-extrabold text-[var(--text)] dark:text-[var(--on-primary)]"
+            className="flex size-9 shrink-0 items-center justify-center rounded-full bg-[var(--sidebar-active)] text-xs font-extrabold text-[#111214]"
           >
             {initials}
           </span>

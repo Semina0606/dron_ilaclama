@@ -165,9 +165,21 @@ export async function listCustomers(params: {
 
 export async function getCustomerDetail(
   customerId: string,
+  organizationId?: string,
 ): Promise<CustomerDetailDTO | null> {
   const row = await db.customer.findFirst({
-    where: { id: customerId, deletedAt: null },
+    where: {
+      id: customerId,
+      deletedAt: null,
+      ...(organizationId
+        ? {
+            OR: [
+              { organizationId },
+              { appointments: { some: { organizationId, deletedAt: null } } },
+            ],
+          }
+        : {}),
+    },
     select: {
       id: true,
       fullName: true,
@@ -205,7 +217,10 @@ export async function getCustomerDetail(
         },
       },
       appointments: {
-        where: { deletedAt: null },
+        where: {
+          deletedAt: null,
+          ...(organizationId ? { organizationId } : {}),
+        },
         orderBy: [{ date: "desc" }, { createdAt: "desc" }],
         take: 50,
         select: {

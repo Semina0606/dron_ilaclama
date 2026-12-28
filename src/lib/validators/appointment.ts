@@ -55,6 +55,7 @@ export const createAdminAppointmentSchema = z.object({
 });
 
 export const createPortalAppointmentSchema = z.object({
+  organizationId: z.string().trim().min(1).optional(),
   fieldId: z.string().trim().min(1, "Tarla seçimi zorunludur."),
   date: dateOnlySchema,
   timeSlot: z.enum(APPOINTMENT_TIME_SLOTS),

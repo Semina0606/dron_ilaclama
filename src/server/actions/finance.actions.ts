@@ -35,6 +35,7 @@ function revalidateFinanceCaches(customerId?: string | null) {
   revalidatePath("/dashboard");
   revalidatePath("/dashboard/finance");
   revalidatePath("/dashboard/payments");
+  revalidatePath("/dashboard/reports");
   revalidatePath("/dashboard/customers");
   if (customerId) {
     revalidatePath(`/dashboard/customers/${customerId}`);

@@ -649,19 +649,20 @@ model SprayingOperation {
 }
 
 model Receivable {
-  id             String            @id @default(cuid())
-  organizationId String            @default("org_default_drotar")
-  organization   Organization      @relation(fields: [organizationId], references: [id], onDelete: Restrict)
-  operationId    String            @unique
-  operation   SprayingOperation @relation(fields: [operationId], references: [id], onDelete: Restrict)
-  customerId  String
-  customer    Customer          @relation(fields: [customerId], references: [id], onDelete: Restrict)
-  totalAmount Decimal           @db.Decimal(12, 2)
-  dueType     PaymentDueType    @default(ON_DELIVERY)
-  dueDate     DateTime?         @db.Date
-  deletedAt   DateTime?
-  createdAt   DateTime          @default(now())
-  updatedAt   DateTime          @updatedAt
+  id             String             @id @default(cuid())
+  organizationId String             @default("org_default_drotar")
+  organization   Organization       @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  operationId    String?            @unique
+  operation      SprayingOperation? @relation(fields: [operationId], references: [id], onDelete: Restrict)
+  customerId     String
+  customer       Customer           @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  totalAmount    Decimal            @db.Decimal(12, 2)
+  description    String             @default("")
+  dueType        PaymentDueType     @default(ON_DELIVERY)
+  dueDate        DateTime?          @db.Date
+  deletedAt      DateTime?
+  createdAt      DateTime           @default(now())
+  updatedAt      DateTime           @updatedAt
   allocations      Allocation[]
   notificationLogs NotificationLog[]
 

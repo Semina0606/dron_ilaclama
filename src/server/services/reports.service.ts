@@ -219,6 +219,7 @@ export async function getAdminReportsDashboard(
         receivable: {
           select: {
             customerId: true,
+            createdAt: true,
             operation: { select: { operationDate: true } },
           },
         },
@@ -311,7 +312,9 @@ export async function getAdminReportsDashboard(
   const paymentDaysByCustomer = new Map<string, number[]>();
   for (const alloc of allocations) {
     const txDateStr = toDateOnlyString(alloc.transaction.date);
-    const opDateStr = toDateOnlyString(alloc.receivable.operation.operationDate);
+    const opDateStr = toDateOnlyString(
+      alloc.receivable.operation?.operationDate ?? alloc.receivable.createdAt,
+    );
     const days = Math.max(0, diffDaysDateOnly(txDateStr, opDateStr));
     const list = paymentDaysByCustomer.get(alloc.receivable.customerId) ?? [];
     list.push(days);

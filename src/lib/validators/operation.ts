@@ -119,6 +119,16 @@ export const createOperationSchema = z
       allowZero: false,
     }),
     pricingModel: pricingModelSchema,
+    decareRateOverride: createOptionalDecimalStringSchema({
+      label: "Özel dönüm ücreti",
+      max: PRICING_LIMITS.MAX_RATE,
+      allowZero: true,
+    }).default(null),
+    hourlyRateOverride: createOptionalDecimalStringSchema({
+      label: "Özel saatlik ücret",
+      max: PRICING_LIMITS.MAX_RATE,
+      allowZero: true,
+    }).default(null),
     extraFee: createOptionalDecimalStringSchema({
       label: "Ekstra ücret",
       max: PRICING_LIMITS.MAX_EXTRA_FEE,
@@ -130,6 +140,11 @@ export const createOperationSchema = z
       max: PRICING_LIMITS.MAX_EXTRA_FEE,
       allowZero: true,
     }),
+    totalAmountOverride: createOptionalDecimalStringSchema({
+      label: "Genel toplam",
+      max: PRICING_LIMITS.MAX_EXTRA_FEE,
+      allowZero: true,
+    }).default(null),
     dueType: paymentDueTypeSchema.default("ON_DELIVERY"),
     paymentDueDate: optionalDateSchema,
     chemicalSuppliedBy: chemicalSupplierSchema.default("BUSINESS"),
@@ -180,6 +195,16 @@ export const updateOperationAdminSchema = z
       allowZero: false,
     }),
     pricingModel: pricingModelSchema,
+    decareRateOverride: createOptionalDecimalStringSchema({
+      label: "Özel dönüm ücreti",
+      max: PRICING_LIMITS.MAX_RATE,
+      allowZero: true,
+    }).default(null),
+    hourlyRateOverride: createOptionalDecimalStringSchema({
+      label: "Özel saatlik ücret",
+      max: PRICING_LIMITS.MAX_RATE,
+      allowZero: true,
+    }).default(null),
     extraFee: createOptionalDecimalStringSchema({
       label: "Ekstra ücret",
       max: PRICING_LIMITS.MAX_EXTRA_FEE,
@@ -191,6 +216,11 @@ export const updateOperationAdminSchema = z
       max: PRICING_LIMITS.MAX_EXTRA_FEE,
       allowZero: true,
     }),
+    totalAmountOverride: createOptionalDecimalStringSchema({
+      label: "Genel toplam",
+      max: PRICING_LIMITS.MAX_EXTRA_FEE,
+      allowZero: true,
+    }).default(null),
     dueType: paymentDueTypeSchema,
     paymentDueDate: optionalDateSchema,
     chemicalSuppliedBy: chemicalSupplierSchema,
@@ -259,3 +289,17 @@ export const cancelOperationSchema = z.object({
     .min(3, "İptal nedeni en az 3 karakter olmalıdır.")
     .max(400, "İptal nedeni en fazla 400 karakter olabilir."),
 });
+
+export const updateOperationTotalSchema = z.object({
+  id: z.string().trim().min(1, "Operasyon kimliği zorunludur."),
+  totalAmount: createDecimalStringSchema({
+    label: "Genel toplam",
+    max: PRICING_LIMITS.MAX_EXTRA_FEE,
+    allowZero: true,
+  }),
+  reason: optionalTextSchema(300, "Değişiklik açıklaması"),
+});
+
+export type UpdateOperationTotalInput = z.infer<
+  typeof updateOperationTotalSchema
+>;

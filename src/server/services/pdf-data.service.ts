@@ -203,8 +203,12 @@ export async function getPaymentReceiptPdfData(
     checkNo: tx.checkNo,
     checkDueDate: tx.checkDueDate ? toDateOnlyString(tx.checkDueDate) : null,
     allocations: tx.allocations.map((a) => ({
-      operationDate: toDateOnlyString(a.receivable.operation.operationDate),
-      fieldName: a.receivable.operation.field.name,
+      operationDate: toDateOnlyString(
+        a.receivable.operation?.operationDate ?? a.receivable.createdAt,
+      ),
+      fieldName:
+        a.receivable.operation?.field.name ??
+        (a.receivable.description || "Manuel Alacak"),
       allocatedAmount: a.amount.toFixed(2),
     })),
     unallocatedAmount: unallocated.isPositive() ? unallocated.toFixed(2) : "0.00",
@@ -315,9 +319,11 @@ export async function getCustomerStatementPdfData(
     const amt = new Decimal(r.totalAmount.toString());
     totalRec = totalRec.plus(amt);
     entries.push({
-      date: toDateOnlyString(r.operation.operationDate),
+      date: toDateOnlyString(r.operation?.operationDate ?? r.createdAt),
       kind: "BORÇ",
-      description: `İlaçlama — ${r.operation.field.name} (${r.operation.sprayedDecare.toFixed(2)} dönüm)`,
+      description: r.operation
+        ? `İlaçlama — ${r.operation.field.name} (${r.operation.sprayedDecare.toFixed(2)} dönüm)`
+        : r.description || "Manuel Alacak",
       debit: amt.toFixed(2),
       credit: null,
     });

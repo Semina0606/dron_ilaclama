@@ -326,7 +326,7 @@ export function AppointmentsPageClient({
                         {userRole === "ADMIN" ? (
                           <Link
                             href={`/dashboard/operations?appointmentId=${item.id}`}
-                            className="inline-flex min-h-9 items-center gap-1.5 rounded-full bg-[var(--primary)] px-3.5 text-xs font-semibold text-white hover:opacity-90"
+                            className="inline-flex min-h-9 items-center gap-1.5 rounded-full bg-[var(--primary)] px-3.5 text-xs font-semibold text-[var(--on-primary)] hover:opacity-90"
                           >
                             <PlaneTakeoff className="size-3.5" aria-hidden="true" />
                             <span>Operasyona Dönüştür</span>

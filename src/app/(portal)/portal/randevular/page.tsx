@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { PortalAppointmentsClient } from "@/components/portal/portal-appointments-client";
 import { PageHeader } from "@/components/shared/page-header";
 import { db } from "@/lib/db";
-import { requireCustomerId } from "@/server/dal/guards";
+import { getEffectiveOrganizationId, requireCustomerId } from "@/server/dal/guards";
 import { listAppointments } from "@/server/services/appointment-query.service";
 import { getOrCreateBusinessProfile } from "@/server/services/business-profile.service";
 
@@ -11,9 +11,10 @@ export const metadata: Metadata = {
 };
 
 export default async function PortalAppointmentsPage() {
-  const { customerId } = await requireCustomerId();
+  const { user, customerId } = await requireCustomerId();
+  const defaultOrganizationId = getEffectiveOrganizationId(user);
 
-  const [fields, apptList, profile] = await Promise.all([
+  const [fields, apptList, profile, organizations] = await Promise.all([
     db.field.findMany({
       where: { customerId, deletedAt: null },
       orderBy: { name: "asc" },
@@ -22,15 +23,38 @@ export default async function PortalAppointmentsPage() {
     }),
     listAppointments({ customerId, page: 1, pageSize: 50 }),
     getOrCreateBusinessProfile(),
+    db.organization.findMany({
+      where: { isActive: true },
+      orderBy: { name: "asc" },
+      take: 100,
+      select: {
+        id: true,
+        name: true,
+        slug: true,
+        users: {
+          where: { role: "ADMIN", isActive: true },
+          orderBy: { createdAt: "asc" },
+          take: 1,
+          select: { name: true },
+        },
+      },
+    }),
   ]);
 
   return (
     <div className="space-y-6">
       <PageHeader
         title="Randevularım"
-        description="Kendi tarlalarınız için ilaçlama randevusu talep edin ve mevcut randevularınızı yönetin."
+        description="Hizmet almak istediğiniz yöneticiyi ve tarlanızı seçerek randevu talep edin."
       />
       <PortalAppointmentsClient
+        organizations={organizations.map((org) => ({
+          id: org.id,
+          name: org.name,
+          slug: org.slug,
+          managerName: org.users[0]?.name ?? null,
+        }))}
+        defaultOrganizationId={defaultOrganizationId}
         fields={fields.map((f) => ({
           id: f.id,
           name: f.name,

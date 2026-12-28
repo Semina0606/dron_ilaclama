@@ -244,7 +244,7 @@ describe("FAZ 08 — PDF Makbuz Üretimi (Türkçe TTF) & Yetkilendirme", () => 
 });
 
 describe("FAZ 08 — PWA Manifest & Statik-Only Cache Politikası", () => {
-  it("manifest.json geçerli DROTAR adı ve #15803D tema rengiyle mevcuttur", () => {
+  it("manifest.json geçerli DROTAR adı ve #121417 tema rengiyle mevcuttur", () => {
     const manifestPath = path.join(process.cwd(), "public", "manifest.json");
     const parsed = JSON.parse(fs.readFileSync(manifestPath, "utf8")) as {
       short_name: string;
@@ -252,7 +252,7 @@ describe("FAZ 08 — PWA Manifest & Statik-Only Cache Politikası", () => {
       icons: Array<{ src: string }>;
     };
     expect(parsed.short_name).toBe("DROTAR");
-    expect(parsed.theme_color).toBe("#15803D");
+    expect(parsed.theme_color).toBe("#121417");
     expect(parsed.icons.length).toBeGreaterThanOrEqual(2);
   });
 

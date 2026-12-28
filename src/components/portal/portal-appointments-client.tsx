@@ -15,6 +15,7 @@ import {
   CancelAppointmentDialog,
   RescheduleAppointmentDialog,
 } from "@/components/appointments/appointment-action-dialogs";
+import { PortalAddFieldCard } from "@/components/portal/portal-add-field-card";
 import { EmptyState } from "@/components/shared/empty-state";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { Button } from "@/components/ui/button";
@@ -42,7 +43,16 @@ export interface PortalFieldOption {
   cropType: string;
 }
 
+export interface PortalOrganizationOption {
+  id: string;
+  name: string;
+  slug: string;
+  managerName: string | null;
+}
+
 export interface PortalAppointmentsClientProps {
+  organizations: PortalOrganizationOption[];
+  defaultOrganizationId: string;
   fields: PortalFieldOption[];
   appointments: AppointmentDTO[];
   cancelCutoffHours: number;
@@ -62,11 +72,20 @@ function getStatusProps(status: AppointmentDTO["status"]) {
 }
 
 export function PortalAppointmentsClient({
+  organizations,
+  defaultOrganizationId,
   fields,
   appointments,
   cancelCutoffHours,
 }: PortalAppointmentsClientProps) {
   const router = useRouter();
+  const [organizationId, setOrganizationId] = useState(
+    organizations.some((o) => o.id === defaultOrganizationId)
+      ? defaultOrganizationId
+      : (organizations[0]?.id ?? ""),
+  );
+  const [fieldList, setFieldList] = useState<PortalFieldOption[]>(fields);
+  const [showAddField, setShowAddField] = useState(false);
   const [fieldId, setFieldId] = useState(fields[0]?.id ?? "");
   const [date, setDate] = useState(getIstanbulTodayString());
   const [timeSlot, setTimeSlot] = useState<AppointmentTimeSlotKey>("MORNING");
@@ -82,6 +101,7 @@ export function PortalAppointmentsClient({
     setFormError(null);
     startTransition(async () => {
       const result = await createPortalAppointmentAction({
+        organizationId,
         fieldId,
         date,
         timeSlot,
@@ -119,13 +139,28 @@ export function PortalAppointmentsClient({
           </div>
         </div>
 
-        {fields.length === 0 ? (
-          <p className="rounded-[12px] bg-[var(--surface-2)] p-4 text-sm text-[var(--text-muted)]">
-            Hesabınızda henüz kayıtlı tarla bulunmuyor. Tarla eklemek için lütfen işletmemizle
-            iletişime geçin.
-          </p>
+        {fieldList.length === 0 ? (
+          <PortalAddFieldCard
+            onFieldAdded={(created) => {
+              setFieldList((prev) => [...prev, created]);
+              setFieldId(created.id);
+              router.refresh();
+            }}
+          />
         ) : (
           <form onSubmit={handleSubmit} noValidate className="space-y-4">
+            {showAddField ? (
+              <PortalAddFieldCard
+                title="Yeni Tarla Ekle"
+                onFieldAdded={(created) => {
+                  setFieldList((prev) => [...prev, created]);
+                  setFieldId(created.id);
+                  setShowAddField(false);
+                  router.refresh();
+                }}
+              />
+            ) : null}
+
             {formError ? (
               <div
                 role="alert"
@@ -136,10 +171,45 @@ export function PortalAppointmentsClient({
             ) : null}
 
             <div className="grid gap-3.5 sm:grid-cols-2">
+              {organizations.length > 0 ? (
+                <div className="space-y-1.5 sm:col-span-2">
+                  <label htmlFor="portal-org" className="block text-sm font-semibold text-[var(--text)]">
+                    Hizmet Alınacak Yönetici / Şirket *
+                  </label>
+                  <select
+                    id="portal-org"
+                    value={organizationId}
+                    onChange={(e) => setOrganizationId(e.target.value)}
+                    disabled={isPending}
+                    required
+                    className="min-h-11 w-full rounded-[12px] border border-[var(--control-border)] bg-[var(--surface)] px-3 text-sm text-[var(--text)]"
+                  >
+                    {organizations.map((org) => (
+                      <option key={org.id} value={org.id}>
+                        {org.name}
+                        {org.managerName ? ` — ${org.managerName}` : ""}
+                      </option>
+                    ))}
+                  </select>
+                  <p className="text-xs text-[var(--text-muted)]">
+                    Talebiniz yalnızca seçtiğiniz yöneticiye iletilir; diğer şirketler göremez.
+                  </p>
+                </div>
+              ) : null}
+
               <div className="space-y-1.5 sm:col-span-2">
-                <label htmlFor="portal-field" className="block text-sm font-semibold text-[var(--text)]">
-                  Tarla *
-                </label>
+                <div className="flex items-center justify-between gap-2">
+                  <label htmlFor="portal-field" className="block text-sm font-semibold text-[var(--text)]">
+                    Tarla *
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => setShowAddField((prev) => !prev)}
+                    className="text-xs font-semibold text-[var(--primary)] hover:underline"
+                  >
+                    {showAddField ? "Tarla formunu kapat" : "+ Yeni tarla ekle"}
+                  </button>
+                </div>
                 <select
                   id="portal-field"
                   value={fieldId}
@@ -148,7 +218,7 @@ export function PortalAppointmentsClient({
                   required
                   className="min-h-11 w-full rounded-[12px] border border-[var(--control-border)] bg-[var(--surface)] px-3 text-sm text-[var(--text)]"
                 >
-                  {fields.map((f) => (
+                  {fieldList.map((f) => (
                     <option key={f.id} value={f.id}>
                       {f.name} — {f.cropType} ({formatDecareTR(f.areaDecare)} dönüm)
                     </option>

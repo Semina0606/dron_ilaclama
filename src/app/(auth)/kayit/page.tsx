@@ -12,7 +12,7 @@ export const metadata: Metadata = {
 };
 
 interface RegisterPageProps {
-  searchParams: Promise<{ tip?: string }>;
+  searchParams: Promise<{ tip?: string; firma?: string }>;
 }
 
 export default async function RegisterPage({ searchParams }: RegisterPageProps) {
@@ -23,6 +23,8 @@ export default async function RegisterPage({ searchParams }: RegisterPageProps) 
 
   const params = await searchParams;
   const initialAccountType = params.tip === "yonetici" ? "ADMIN" : "CUSTOMER";
+  const initialOrganizationSlug =
+    typeof params.firma === "string" ? params.firma.trim().slice(0, 80) : "";
 
   return (
     <div className="grid min-h-dvh lg:grid-cols-2">
@@ -31,7 +33,7 @@ export default async function RegisterPage({ searchParams }: RegisterPageProps) 
       <main className="flex flex-col items-center justify-center bg-[var(--bg)] px-4 py-8 sm:px-6">
         <div className="mb-6 flex items-center gap-2.5 lg:hidden">
           <Image
-            src="/brand/drotar-logo.svg"
+            src="/brand/drotar-logo.png"
             alt="DROTAR logosu"
             width={36}
             height={36}
@@ -43,7 +45,10 @@ export default async function RegisterPage({ searchParams }: RegisterPageProps) 
         </div>
 
         <section className="w-full max-w-[460px] rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--surface)] p-6 shadow-[var(--shadow)] sm:p-8">
-          <RegisterForm initialAccountType={initialAccountType} />
+          <RegisterForm
+            initialAccountType={initialAccountType}
+            initialOrganizationSlug={initialOrganizationSlug}
+          />
         </section>
       </main>
     </div>

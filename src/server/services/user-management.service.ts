@@ -212,3 +212,25 @@ export async function toggleManagedUserActive(params: {
 
   return { oldIsActive: target.isActive, newIsActive: params.isActive };
 }
+
+export async function updateOwnProfileName(params: {
+  userId: string;
+  name: string;
+}): Promise<{ oldName: string; name: string }> {
+  const existing = await db.user.findUnique({
+    where: { id: params.userId },
+    select: { id: true, name: true },
+  });
+  if (!existing) {
+    throw new AppError("NOT_FOUND", "Kullanıcı bulunamadı.");
+  }
+
+  const nextName = params.name.trim();
+  const updated = await db.user.update({
+    where: { id: existing.id },
+    data: { name: nextName },
+    select: { name: true },
+  });
+
+  return { oldName: existing.name, name: updated.name };
+}

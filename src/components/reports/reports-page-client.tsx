@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Download, Filter } from "lucide-react";
 import { SeasonSummaryCard } from "@/components/dashboard/season-summary-card";
+import { AllEntriesLedgerTab } from "@/components/reports/all-entries-ledger-tab";
 import { CustomersRiskTab } from "@/components/reports/customers-risk-tab";
 import { OperatorReportTab } from "@/components/reports/operator-report-tab";
 import { ProfitabilityTab } from "@/components/reports/profitability-tab";
@@ -15,14 +16,19 @@ import { Input } from "@/components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { formatDateTR, formatDecareTR } from "@/lib/date";
 import type { AdminReportsDashboardDTO } from "@/server/services/reports.service";
+import type { ReportsFullLedgerDTO } from "@/server/services/reports-ledger.service";
 import type { SeasonSummaryDTO } from "@/server/services/season-followup.service";
 
 export function ReportsPageClient({
   report,
   seasonSummary,
+  ledger,
+  initialTab = "gelir-gider",
 }: {
   report: AdminReportsDashboardDTO;
   seasonSummary: SeasonSummaryDTO;
+  ledger: ReportsFullLedgerDTO;
+  initialTab?: string;
 }) {
   const router = useRouter();
   const [startDate, setStartDate] = useState(report.range.startDate);
@@ -86,13 +92,18 @@ export function ReportsPageClient({
         </Button>
       </form>
 
-      <Tabs defaultValue="karlilik" className="space-y-4">
+      <Tabs defaultValue={initialTab} className="space-y-4">
         <TabsList className="flex h-auto flex-wrap justify-start gap-1 rounded-[14px] bg-[var(--surface-2)] p-1">
+          <TabsTrigger value="gelir-gider">Tüm Gelir &amp; Giderler</TabsTrigger>
           <TabsTrigger value="karlilik">Kârlılık</TabsTrigger>
           <TabsTrigger value="operator">Operatörler</TabsTrigger>
           <TabsTrigger value="yoy">Yıl Karşılaştırma</TabsTrigger>
           <TabsTrigger value="musteriler">Müşteri Analizi</TabsTrigger>
         </TabsList>
+
+        <TabsContent value="gelir-gider">
+          <AllEntriesLedgerTab ledger={ledger} />
+        </TabsContent>
 
         <TabsContent value="karlilik">
           <ProfitabilityTab report={report} />

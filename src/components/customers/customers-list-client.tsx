@@ -9,13 +9,17 @@ import {
   Edit3,
   Eye,
   FileSpreadsheet,
+  MessageCircle,
+  Phone,
   Plus,
+  ReceiptText,
   Search,
   Trash2,
   UserCheck,
   Users,
 } from "lucide-react";
 import { toast } from "sonner";
+import { AddReceivableDialog } from "@/components/customers/add-receivable-dialog";
 import { CustomerFormDialog } from "@/components/customers/customer-form-dialog";
 import { CustomerImportDialog } from "@/components/customers/customer-import-dialog";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
@@ -58,6 +62,8 @@ export function CustomersListClient({
   const [editingCustomer, setEditingCustomer] = useState<CustomerListItemDTO | null>(null);
   const [importOpen, setImportOpen] = useState(false);
   const [deletingCustomer, setDeletingCustomer] = useState<CustomerListItemDTO | null>(null);
+  const [receivableTarget, setReceivableTarget] = useState<CustomerListItemDTO | null>(null);
+  const [onlyDebtors, setOnlyDebtors] = useState(false);
   const [isDeleting, startDeleting] = useTransition();
 
   // 300 ms debounce arama
@@ -104,6 +110,18 @@ export function CustomersListClient({
   }
 
   const isAdmin = userRole === "ADMIN";
+  const visibleItems = onlyDebtors
+    ? data.items.filter((item) => {
+        const b = balances[item.id];
+        return Boolean(b && !b.isAdvance && b.balance !== "0.00");
+      })
+    : data.items;
+  const debtorCount = isAdmin
+    ? data.items.filter((item) => {
+        const b = balances[item.id];
+        return Boolean(b && !b.isAdvance && b.balance !== "0.00");
+      }).length
+    : 0;
 
   return (
     <div className="space-y-5">
@@ -182,6 +200,22 @@ export function CustomersListClient({
             ))}
           </select>
         </div>
+        {isAdmin ? (
+          <div className="flex flex-wrap items-center gap-2 sm:col-span-12">
+            <button
+              type="button"
+              onClick={() => setOnlyDebtors((prev) => !prev)}
+              className={`inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3.5 text-xs font-semibold transition ${
+                onlyDebtors
+                  ? "border-[var(--primary)] bg-[var(--primary)] text-[var(--on-primary)]"
+                  : "border-[var(--border)] bg-[var(--surface-2)] text-[var(--text)] hover:border-[var(--primary)]"
+              }`}
+            >
+              <ReceiptText className="size-3.5" aria-hidden="true" />
+              <span>Yalnız Borçlular ({debtorCount})</span>
+            </button>
+          </div>
+        ) : null}
       </div>
 
       {data.items.length === 0 ? (
@@ -215,7 +249,7 @@ export function CustomersListClient({
                 </tr>
               </thead>
               <tbody className="divide-y divide-[var(--border)]">
-                {data.items.map((item) => (
+                {visibleItems.map((item) => (
                   <tr key={item.id} className="hover:bg-[var(--surface-2)]/60">
                     <td className="px-4 py-3">
                       <Link
@@ -279,6 +313,35 @@ export function CustomersListClient({
                     </td>
                     <td className="px-4 py-3 text-right">
                       <div className="inline-flex items-center gap-1">
+                        {isAdmin ? (
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            aria-label={`${item.fullName} alacak ekle`}
+                            onClick={() => setReceivableTarget(item)}
+                            className="mr-1 min-h-8 gap-1 rounded-lg px-2.5 text-xs"
+                          >
+                            <ReceiptText className="size-3.5" aria-hidden="true" />
+                            <span>Alacak</span>
+                          </Button>
+                        ) : null}
+                        <a
+                          href={`tel:${item.phone}`}
+                          aria-label={`${item.fullName} ara`}
+                          className="inline-flex size-9 items-center justify-center rounded-lg text-[var(--text-muted)] hover:bg-[var(--surface-2)] hover:text-[var(--text)]"
+                        >
+                          <Phone className="size-4" aria-hidden="true" />
+                        </a>
+                        <a
+                          href={`https://wa.me/${item.phone.replace(/\D/g, "")}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          aria-label={`${item.fullName} WhatsApp`}
+                          className="inline-flex size-9 items-center justify-center rounded-lg text-[var(--text-muted)] hover:bg-[var(--surface-2)] hover:text-[var(--text)]"
+                        >
+                          <MessageCircle className="size-4" aria-hidden="true" />
+                        </a>
                         <Link
                           href={`/dashboard/customers/${item.id}`}
                           aria-label={`${item.fullName} detayı`}
@@ -452,6 +515,18 @@ export function CustomersListClient({
         loading={isDeleting}
         onConfirm={handleConfirmDelete}
       />
+
+      {receivableTarget ? (
+        <AddReceivableDialog
+          open={Boolean(receivableTarget)}
+          onOpenChange={(open) => {
+            if (!open) setReceivableTarget(null);
+          }}
+          customerId={receivableTarget.id}
+          customerName={receivableTarget.fullName}
+          onCreated={() => router.refresh()}
+        />
+      ) : null}
     </div>
   );
 }

@@ -165,6 +165,14 @@ export const toggleUserActiveSchema = z.object({
   isActive: z.boolean(),
 });
 
+export const updateOwnProfileNameSchema = z.object({
+  name: z
+    .string()
+    .trim()
+    .min(2, "Ad soyad en az 2 karakter olmalıdır.")
+    .max(120, "Ad soyad en fazla 120 karakter olabilir."),
+});
+
 export const registerCustomerSchema = z
   .object({
     accountType: z.enum(["CUSTOMER", "ADMIN"]).optional().default("CUSTOMER"),

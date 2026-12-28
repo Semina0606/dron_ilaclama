@@ -70,6 +70,7 @@ export async function runPaymentRemindersJob(params: {
       totalAmount: true,
       dueType: true,
       dueDate: true,
+      createdAt: true,
       customer: {
         select: {
           fullName: true,
@@ -163,8 +164,10 @@ export async function runPaymentRemindersJob(params: {
 
     const vars: TemplateVariableValues = {
       Ad: rec.customer.fullName,
-      Tarih: formatDateTR(rec.operation.operationDate),
-      Dönüm: formatDecareTR(rec.operation.sprayedDecare.toString()),
+      Tarih: formatDateTR(rec.operation?.operationDate ?? rec.createdAt),
+      Dönüm: rec.operation
+        ? formatDecareTR(rec.operation.sprayedDecare.toString())
+        : "—",
       KalanTutar: formatMoneyTR(derived.remainingAmount),
       Vade: dueDateStr ? formatDateTR(dueDateStr) : "Hasatta",
       Firma: biz.companyName,

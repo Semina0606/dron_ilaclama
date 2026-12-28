@@ -112,8 +112,11 @@ export async function deleteCustomerAction(
 const createFieldHandler = safeAction({
   schema: createFieldSchema,
   roles: ["ADMIN", "OPERATOR"],
-  handler: async ({ input, setAudit }) => {
-    const created = await createFieldRecord(input);
+  handler: async ({ input, user, setAudit }) => {
+    const created = await createFieldRecord(
+      input,
+      getEffectiveOrganizationId(user),
+    );
     setAudit({
       action: "FIELD_CREATED",
       entity: "Field",
@@ -125,14 +128,27 @@ const createFieldHandler = safeAction({
       },
     });
     revalidatePath("/dashboard/customers");
+    revalidatePath("/dashboard/operations");
     revalidatePath(`/dashboard/customers/${created.customerId}`);
-    return { id: created.id };
+    return {
+      id: created.id,
+      name: created.name,
+      areaDecare: created.areaDecare.toFixed(2),
+      cropType: created.cropType,
+    };
   },
 });
 
 export async function createFieldAction(
   rawInput: unknown,
-): Promise<ActionResult<{ id: string }>> {
+): Promise<
+  ActionResult<{
+    id: string;
+    name: string;
+    areaDecare: string;
+    cropType: string;
+  }>
+> {
   return createFieldHandler(rawInput);
 }
 

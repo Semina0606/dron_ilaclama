@@ -17,15 +17,19 @@ function formatCountdown(seconds: number): string {
 
 interface RegisterFormProps {
   initialAccountType?: "CUSTOMER" | "ADMIN";
+  initialOrganizationSlug?: string;
 }
 
-export function RegisterForm({ initialAccountType = "CUSTOMER" }: RegisterFormProps) {
+export function RegisterForm({
+  initialAccountType = "CUSTOMER",
+  initialOrganizationSlug = "",
+}: RegisterFormProps) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
 
   const [accountType, setAccountType] = useState<"CUSTOMER" | "ADMIN">(initialAccountType);
   const [companyName, setCompanyName] = useState("");
-  const [organizationSlug, setOrganizationSlug] = useState("");
+  const [organizationSlug, setOrganizationSlug] = useState(initialOrganizationSlug);
   const [fullName, setFullName] = useState("");
   const [phone, setPhone] = useState("");
   const [region, setRegion] = useState("");

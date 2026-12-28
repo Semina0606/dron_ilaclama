@@ -91,6 +91,7 @@ const APPOINTMENT_SELECT = {
 } as const;
 
 export async function listAppointments(params: {
+  organizationId?: string;
   page?: number;
   pageSize?: number;
   status?: string;
@@ -116,6 +117,7 @@ export async function listAppointments(params: {
 
   const where = {
     deletedAt: null,
+    ...(params.organizationId ? { organizationId: params.organizationId } : {}),
     ...(statusFilter ? { status: statusFilter } : {}),
     ...(params.customerId ? { customerId: params.customerId } : {}),
     ...(dateFilter.gte || dateFilter.lte ? { date: dateFilter } : {}),
@@ -131,7 +133,11 @@ export async function listAppointments(params: {
       take: pageSize,
     }),
     db.appointment.count({
-      where: { deletedAt: null, status: "PENDING" },
+      where: {
+        deletedAt: null,
+        status: "PENDING",
+        ...(params.organizationId ? { organizationId: params.organizationId } : {}),
+      },
     }),
   ]);
 
@@ -147,6 +153,7 @@ export async function listAppointments(params: {
 
 export async function listAppointmentsForMonth(
   yearMonth: string, // YYYY-MM
+  organizationId?: string,
 ): Promise<AppointmentDTO[]> {
   const match = /^(\d{4})-(\d{2})$/.exec(yearMonth);
   if (!match) return [];
@@ -158,6 +165,7 @@ export async function listAppointmentsForMonth(
   const rows = await db.appointment.findMany({
     where: {
       deletedAt: null,
+      ...(organizationId ? { organizationId } : {}),
       date: { gte: start, lte: end },
     },
     select: APPOINTMENT_SELECT,
@@ -168,9 +176,15 @@ export async function listAppointmentsForMonth(
   return rows.map(mapAppointmentRow);
 }
 
-export async function countPendingAppointments(): Promise<number> {
+export async function countPendingAppointments(
+  organizationId?: string,
+): Promise<number> {
   return db.appointment.count({
-    where: { deletedAt: null, status: "PENDING" },
+    where: {
+      deletedAt: null,
+      status: "PENDING",
+      ...(organizationId ? { organizationId } : {}),
+    },
   });
 }
 
@@ -287,7 +301,9 @@ export async function convertLeadAppointmentToCustomer(params: {
   });
 }
 
-export async function listActiveCustomersForSelect(): Promise<
+export async function listActiveCustomersForSelect(
+  organizationId?: string,
+): Promise<
   Array<{
     id: string;
     fullName: string;
@@ -296,7 +312,10 @@ export async function listActiveCustomersForSelect(): Promise<
   }>
 > {
   const rows = await db.customer.findMany({
-    where: { deletedAt: null },
+    where: {
+      deletedAt: null,
+      ...(organizationId ? { organizationId } : {}),
+    },
     orderBy: { fullName: "asc" },
     take: 200,
     select: {

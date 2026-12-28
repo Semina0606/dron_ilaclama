@@ -11,12 +11,17 @@ import {
   ExternalLink,
   Mail,
   MapPin,
+  MessageCircle,
+  Phone,
+  PlaneTakeoff,
   Plus,
+  ReceiptText,
   Sprout,
   Trash2,
   UserCheck,
 } from "lucide-react";
 import { toast } from "sonner";
+import { AddReceivableDialog } from "@/components/customers/add-receivable-dialog";
 import { CustomerFormDialog } from "@/components/customers/customer-form-dialog";
 import { CustomerKvkkCard } from "@/components/customers/customer-kvkk-card";
 import { CustomerPriceOverridesSection } from "@/components/customers/customer-price-overrides-section";
@@ -94,6 +99,7 @@ export function CustomerDetailClient({
   const router = useRouter();
   const [editOpen, setEditOpen] = useState(false);
   const [inviteOpen, setInviteOpen] = useState(false);
+  const [receivableOpen, setReceivableOpen] = useState(false);
   const [fieldDialogOpen, setFieldDialogOpen] = useState(false);
   const [editingField, setEditingField] = useState<FieldDTO | null>(null);
   const [deletingField, setDeletingField] = useState<FieldDTO | null>(null);
@@ -139,6 +145,41 @@ export function CustomerDetailClient({
         }
         actions={
           <>
+            <a
+              href={`tel:${customer.phone}`}
+              className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-[var(--control-border)] bg-[var(--surface)] px-3 text-sm font-semibold text-[var(--text)] hover:bg-[var(--surface-2)]"
+            >
+              <Phone className="size-4" aria-hidden="true" />
+              <span>Ara</span>
+            </a>
+            <a
+              href={`https://wa.me/${customer.phone.replace(/\D/g, "")}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-[var(--control-border)] bg-[var(--surface)] px-3 text-sm font-semibold text-[var(--text)] hover:bg-[var(--surface-2)]"
+            >
+              <MessageCircle className="size-4" aria-hidden="true" />
+              <span>WhatsApp</span>
+            </a>
+            {isAdmin ? (
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setReceivableOpen(true)}
+              >
+                <ReceiptText className="size-4" aria-hidden="true" />
+                <span>Alacak Ekle</span>
+              </Button>
+            ) : null}
+            {isAdmin ? (
+              <Link
+                href={`/dashboard/operations?new=1`}
+                className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-[var(--control-border)] bg-[var(--surface)] px-3 text-sm font-semibold text-[var(--text)] hover:bg-[var(--surface-2)]"
+              >
+                <PlaneTakeoff className="size-4" aria-hidden="true" />
+                <span>Operasyon</span>
+              </Link>
+            ) : null}
             {!customer.hasPortalAccess ? (
               <Button type="button" variant="outline" onClick={() => setInviteOpen(true)}>
                 <Mail className="size-4" aria-hidden="true" />
@@ -471,6 +512,16 @@ export function CustomerDetailClient({
         customer={customer}
         onSaved={() => router.refresh()}
       />
+
+      {isAdmin ? (
+        <AddReceivableDialog
+          open={receivableOpen}
+          onOpenChange={setReceivableOpen}
+          customerId={customer.id}
+          customerName={customer.fullName}
+          onCreated={() => router.refresh()}
+        />
+      ) : null}
 
       <FieldFormDialog
         open={fieldDialogOpen}
