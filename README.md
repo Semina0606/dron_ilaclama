@@ -11,6 +11,13 @@
     <img src="https://img.shields.io/badge/Prisma-7.10-2D3748?logo=prisma&logoColor=white" alt="Prisma" />
     <img src="https://img.shields.io/badge/Tailwind_CSS-v4-06B6D4?logo=tailwindcss&logoColor=white" alt="Tailwind CSS v4" />
   </p>
+
+  <p>
+    <a href="KULLANMA_KILAVUZU.md"><strong>Kurumsal Kullanım Kılavuzu</strong></a> •
+    <a href="docs/VERI_MODELI.md">Veri Modeli</a> •
+    <a href="docs/GUVENLIK_KONTROL.md">Güvenlik Mimarisi</a> •
+    <a href="docs/RUNBOOK.md">Operasyon Runbook</a>
+  </p>
 </div>
 
 ---

@@ -1,174 +1,171 @@
 <div align="center">
-  <img src="public/brand/drotar-logo.png" alt="DROTAR Logo" width="84" height="84" />
-  <h1>DROTAR — Kullanıcı El Kitabı</h1>
-  <p><strong>Tarımsal Dron İlaçlama İşletmeleri İçin Adım Adım Operasyon, Randevu ve Ön Muhasebe Rehberi</strong></p>
+  <img src="public/brand/drotar-logo.png" alt="DROTAR Kurumsal Logo" width="84" height="84" />
+  <h1>DROTAR — Kurumsal Kullanım ve İşletim Kılavuzu</h1>
+  <p><strong>Tarımsal Dron İlaçlama Operasyon, Randevu, Filo-Stok ve Ön Muhasebe Yönetim Sistemi</strong></p>
 
   <p>
-    <a href="#1-sistem-nasıl-çalışır-uçtan-uca-iş-akışı">İş Akışı</a> •
-    <a href="#2-kullanıcı-rolleri-ve-paneller">Roller</a> •
-    <a href="#3-adım-adım-temel-işlemler">Adım Adım Rehber</a> •
-    <a href="#4-ekranlar-ve-modül-rehberi">Modüller</a> •
-    <a href="#5-müşteri-portalı-rehberi">Müşteri Portalı</a> •
-    <a href="#6-durum-rozetleri-ve-kısayollar">Kısayollar</a> •
-    <a href="#7-sık-sorulan-sorular-sss">SSS</a>
+    <img src="https://img.shields.io/badge/Belge_S%C3%BCr%C3%BCm%C3%BC-v1.0-141518" alt="Sürüm v1.0" />
+    <img src="https://img.shields.io/badge/Kapsam-Y%C3%B6netici_%7C_Operat%C3%B6r_%7C_M%C3%BC%C5%9Fteri-b47d00" alt="Kapsam" />
+    <img src="https://img.shields.io/badge/Standart-KVKK_%26_S%C4%B1f%C4%B1r_G%C3%BCven-1d4ed8" alt="Standart" />
+  </p>
+
+  <p>
+    <a href="README.md">Proje Özeti (README)</a> •
+    <a href="#bölüm-1--platform-mimarisi-ve-işletim-modeli">1. İşletim Modeli</a> •
+    <a href="#bölüm-2--rol-ve-yetki-matrisi-rbac">2. Yetki Matrisi</a> •
+    <a href="#bölüm-3--kurulum-sonrası-ilk-yapılandırma-ve-güvenlik">3. İlk Yapılandırma</a> •
+    <a href="#bölüm-4--müşteri-tarla-ve-fiyatlandırma-hiyerarşisi">4. Müşteri & Tarife</a> •
+    <a href="#bölüm-5--randevu-ve-saha-operasyon-yönetimi">5. Saha Operasyonları</a> •
+    <a href="#bölüm-6--ön-muhasebe-tahsilat-ve-dönem-kapanışı">6. Ön Muhasebe</a> •
+    <a href="#bölüm-7--filo-stok-ve-karar-destek-raporları">7. Filo & Raporlar</a> •
+    <a href="#bölüm-8--müşteri-portalı-ve-kvkk-süreçleri">8. Portal & KVKK</a>
   </p>
 </div>
 
 ---
 
-## 1. Sistem Nasıl Çalışır? (Uçtan Uca İş Akışı)
+## Bölüm 1 — Platform Mimarisi ve İşletim Modeli
 
-DROTAR, tarladan kasaya kadar tüm iş sürecini birbirine bağlı halkalar halinde yönetir. Hiçbir veriyi iki kez girmenize gerek kalmaz:
+**DROTAR**, tarımsal ilaçlama işletmelerinde saha operasyonları ile finansal kayıtlar arasındaki veri kopukluğunu ortadan kaldırmak üzere tasarlanmıştır. Sistem; talep toplama, kapasite planlama, saha uygulama, tahakkuk (alacak) ve nakit tahsilat aşamalarını tek bir denetlenebilir veri hattında birleştirir.
 
 ```mermaid
 flowchart LR
-  A["1. Randevu Talebi"] --> B["2. Onay & Gün Planı"]
-  B --> C["3. İlaçlama Operasyonu"]
-  C --> D["4. Saha Kaydı & Tamamlama"]
-  D --> E["5. Otomatik Alacak Doğumu"]
-  E --> F["6. Tahsilat & PDF Makbuz"]
-  F --> G["7. Raporlar & Sezon Özeti"]
+  R["Randevu / Teklif"] --> P["Kapasite & Gün Planı"]
+  P --> O["Saha Operasyonu"]
+  O --> K["Kayıt Defteri & Görsel Kanıt"]
+  K --> A["Alacak Tahakkuku (Receivable)"]
+  A --> T["Tahsilat & Dağıtım (Allocation)"]
+  T --> M["Birleşik Rapor & Dönem Kilidi"]
 ```
 
 > [!IMPORTANT]
-> **DROTAR Altın Muhasebe Kuralı:** Bir ilaçlama operasyonu tamamlandığında kasaya doğrudan nakit gelir yazılmaz; önce müşterinin cari hesabına **Alacak (Borç)** doğar. Müşteriden ödeme alındığında **Tahsilat (Gelir)** girilir ve bu alacaktan düşülür. Böylece *"Ne kadarlık iş yaptık?"* ile *"Kasaya gerçekte ne kadar para girdi?"* soruları birbirine asla karışmaz.
+> **Tahakkuk ve Nakit Ayrımı İlkesi:** Operasyonun sahada tamamlanması bir **nakit gelir** değil, müşteri cari hesabında doğan bir **Alacak (`Receivable`)** kaydıdır. Nakit veya banka girişi yalnızca **Tahsilat (`Transaction: INCOME`)** kaydedildiğinde oluşur ve `Allocation` tablosu üzerinden ilgili alacaklara mahsup edilir. Bu mimari sayesinde ciro, kasa bakiyesi ve açık müşteri alacakları kuruş sapması olmadan izlenir.
 
 ---
 
-## 2. Kullanıcı Rolleri ve Paneller
+## Bölüm 2 — Rol ve Yetki Matrisi (RBAC)
 
-Sistemde her kullanıcı yalnızca kendi görev alanına uygun ekranları görür:
+Her kullanıcı oturumu sunucu katmanında (`requireRole` ve organizasyon izolasyonu ile) doğrulanır. Aşağıdaki matris modül bazlı erişim sınırlarını tanımlar:
 
-| Rol | Giriş Sonrası Ekran | Ne Yapabilir? |
+| Modül / İşlem Yetkisi | Yönetici (`ADMIN`) | Operatör (`OPERATOR`) | Müşteri (`CUSTOMER`) | Ziyaretçi |
+| --- | :---: | :---: | :---: | :---: |
+| Çevrimiçi Randevu Talebi Oluşturma (`/randevu`) | ✓ | ✓ | ✓ | ✓ |
+| Genel Bakış, Kapasite ve Randevu Takvimi | Tam Yetki | Atanan Kayıtlar | Kendi Talepleri | — |
+| Müşteri ve Tarla Kartı Tanımlama / Düzenleme | Tam Yetki | Görüntüleme | Kendi Tarlaları | — |
+| Operasyon Başlatma, Saha Fotoğrafı ve İlaçlama Defteri | Tam Yetki | Atanan Operasyonlar | Salt Okunur | — |
+| Birim Fiyat, İndirim ve **Genel Toplam** Belirleme | **Tam Yetki** | **Gizli (Erişemez)** | Kendi Makbuzu | — |
+| Gelir, Gider, Tahsilat, Çek ve Dönem Kilidi | **Tam Yetki** | — | Kendi Cari Ekstresi | — |
+| Filo Bakım ve İlaç Stok Hareketleri | Tam Yetki | Stok/Saha Girişi | — | — |
+| Birleşik Gelir-Gider Dökümü ve Kârlılık Raporları | **Tam Yetki** | — | — | — |
+| İşletme Ayarları, Kullanıcılar, Denetim İzi (`AuditLog`) | **Tam Yetki** | Kendi Güvenliği | — | — |
+
+---
+
+## Bölüm 3 — Kurulum Sonrası İlk Yapılandırma ve Güvenlik
+
+Sistemi canlı kullanıma açarken yönetici hesabıyla sırasıyla aşağıdaki adımlar tamamlanmalıdır:
+
+1. **İşletme ve Sezon Profili (`/dashboard/settings`):** Şirket unvanı, telefon, adres, resmi makbuzlarda görünecek **IBAN**, günlük maksimum uçuş kapasitesi (saat) ve aktif sezon başlangıç/bitiş tarihlerini kaydedin.
+2. **Standart Tarife Tanımı (`/dashboard/settings/pricing`):** Varsayılan dönüm birim fiyatını, saatlik uçuş ücretini, KDV oranını ve KDV hesaplama modunu (*KDV Dahil* / *KDV Hariç*) belirleyin.
+3. **Filo ve Stok Açılışı (`/dashboard/inventory`):** Aktif dronlarınızı (seri numarası, mevcut uçuş saati, bakım periyodu) ve ilaç/sarfiyat stoklarınızı kritik stok eşikleriyle birlikte tanımlayın.
+4. **Personel ve Müşteri Daveti (`/dashboard/settings/users`):** Saha pilotları için `OPERATOR` hesapları oluşturun; müşterilerin kendi portallarına kayıt olabilmesi için **Şirket Davet Bağlantısını** paylaşın.
+5. **İki Adımlı Doğrulama (`/dashboard/settings/security`):** Yönetici hesaplarında TOTP tabanlı 2FA doğrulamasını etkinleştirin ve tek kullanımlık yedek kurtarma kodlarını güvenli bir ortamda saklayın.
+
+---
+
+## Bölüm 4 — Müşteri, Tarla ve Fiyatlandırma Hiyerarşisi
+
+### 4.1 Müşteri ve Parsel Kayıt Standardı (`/dashboard/customers`)
+- Bir müşteriye sınırsız sayıda tarla bağlanabilir. Her tarla kartında **alan (dönüm)**, **ürün grubu**, **ada/parsel/konum notu** ve varsa **Hassas Komşu Uyarısı** (arıcılık, organik tarım, su havzası vb.) tutulur.
+- Hassas komşu notu bulunan bir tarla operasyonda seçildiğinde sistem operatöre ve yöneticiye otomatik görsel uyarı üretir.
+
+### 4.2 Fiyat Çözümleme Öncelik Sırası
+Operasyon tutarı sunucuda `Decimal.js` (`ROUND_HALF_UP`, 2 ondalık) ile aşağıdaki öncelik sırasına göre hesaplanır ve **snapshot** olarak sabitlenir:
+
+1. **Elle Belirlenen Genel Toplam (`MANUAL_TOTAL`):** Yönetici genel toplamı doğrudan girdiğinde en yüksek önceliğe sahiptir; KDV ve ara toplam bu tutardan geriye doğru ayrıştırılır.
+2. **Operasyon Bazlı Özel Birim Ücret (`CUSTOM`):** Operasyon formunda girilen özel dönüm veya saatlik birim fiyat uygulanır.
+3. **Müşteri Özel Tarifesi (`CUSTOMER_OVERRIDE`):** Müşteri kartında operasyon tarihini kapsayan özel fiyat tanımı varsa devreye girer.
+4. **Genel İşletme Tarifesi (`GENERAL`):** Ayarlar ekranındaki standart tarife uygulanır.
+
+> [!NOTE]
+> **Fiyat Sabitleme Güvencesi:** Genel tarifede yapılan değişiklikler geçmiş veya mevcut operasyonların tutarlarını etkilemez; her operasyon oluşturulduğu andaki fiyat kopyasını muhafaza eder.
+
+---
+
+## Bölüm 5 — Randevu ve Saha Operasyon Yönetimi
+
+### 5.1 Randevu Kabulü ve Kapasite Denetimi (`/dashboard/appointments`)
+- Herkese açık formdan (`/randevu`) veya müşteri portalından gelen talepler **Onay Bekliyor** statüsünde düşer.
+- Günlük toplam tahmini süre işletmenin günlük kapasitesini aştığında sistem kapasite aşım uyarısı verir. Onaylanan randevular tek tıkla operasyon formuna aktarılır.
+
+### 5.2 Operasyon Oluşturma ve Genel Toplam Revizyonu (`/dashboard/operations`)
+- **Kaydetmeden Önce Tutar Belirleme:** Operasyon formundaki **Canlı Tutar Önizlemesi** alanında birim fiyat, ekstra ücret ve indirim kalemleri anlık hesaplanır. Müşteriyle sabit bir paket tutar üzerinde anlaşılmışsa önizleme kartının altındaki **`Genel Toplam`** kutusuna net tutar doğrudan yazılır (*`Otomatiğe Dön`* düğmesiyle standart formül hesabına dönülebilir).
+- **Kaydettikten Sonra Tutar Güncelleme:** Operasyon *Planlandı*, *Devam Ediyor* veya *Tamamlandı* statüsündeyken kart üzerindeki tutarın yanındaki **düzenleme (kalem) butonundan** ya da `...` → **`Genel Toplamı Düzenle`** menüsünden toplam tutar güncellenebilir.
+  - Operasyon **Tamamlandı** statüsündeyse ilgili müşteri alacağı (`Receivable`) aynı veritabanı işlemi (`$transaction`) içinde güncellenir.
+  - Muhasebe bütünlüğü gereği yeni toplam, söz konusu operasyona daha önce dağıtılmış tahsilat toplamından düşük olamaz ve kilitli dönemlerde değişiklik yapılamaz.
+
+### 5.3 Hava Uygunluğu, Görsel Kanıt ve İlaçlama Kayıt Defteri
+- **Meteorolojik Uygunluk:** Tarla koordinatı ve operasyon tarihine göre rüzgâr hızı ve sıcaklık değerlendirilerek *İlaçlamaya Uygun*, *Dikkatli Uçuş* veya *Uçuş Riskli* rozeti gösterilir.
+- **Özel Saha Fotoğrafları:** Yüklenen öncesi/sonrası görseller magic-byte doğrulamasından geçer, EXIF/GPS meta verileri silinir ve yalnızca yetkili kullanıcılara kısa ömürlü imzalı URL ile sunulur.
+- **Zirai İlaçlama Kayıt Defteri ve Tamamlama:** Ürün adı, ruhsat no, dönüm başı doz/su oranı, hedef zararlı ve **hasat öncesi bekleme günü** girilerek operasyon tamamlanır. Tamamlanan operasyon için **PDF Operasyon Makbuzu** üretilir ve varsa takip hatırlatması takvime işlenir.
+
+---
+
+## Bölüm 6 — Ön Muhasebe, Tahsilat ve Dönem Kapanışı
+
+| İşlem Türü | Ekran | İşleyiş ve Muhasebe Etkisi |
 | --- | --- | --- |
-| **Yönetici (`ADMIN`)** | `/dashboard` | Müşteri, tarla, randevu, operasyon, fiyatlandırma, tahsilat, gelir-gider, filo-stok, raporlar ve tüm işletme ayarlarını yönetir. |
-| **Saha Operatörü (`OPERATOR`)** | `/dashboard` | Yalnızca kendisine atanan randevu ve operasyonları görür; uçuş süresi, ilaçlanan dönüm, öncesi/sonrası fotoğraf ve ilaçlama kayıt defterini doldurur. **Ücret ve kasa bilgilerini göremez.** |
-| **Müşteri / Çiftçi (`CUSTOMER`)** | `/portal` | Kendi tarlalarını ekler, randevu talep eder, yapılan ilaçlamaların fotoğraflarını ve PDF makbuzlarını indirir, güncel borç/avans bakiyesini görür ve ödeme bildirimi gönderir. |
-| **Ziyaretçi** | `/randevu` | Üye olmadan çevrimiçi ilaçlama randevu talebi bırakabilir. |
+| **Tahsilat Kaydı** | `/dashboard/finance`, `/dashboard/payments` | Müşteri ödemesi açık alacaklara vade sırasıyla (FIFO) veya manuel tutarlarla dağıtılır. Açık borcu aşan kısım müşteri lehine **Avans** olarak izlenir. |
+| **Gelir / Gider Girişi** | `/dashboard/finance` | Harici gelirler ve operasyonel giderler (*Yakıt, Batarya, İlaç, Bakım, Personel, Sigorta, Diğer*) ödeme yöntemi ve belge/fiş ekiyle kaydedilir. |
+| **Sabit Gider Otomasyonu** | `/dashboard/finance` | Aylık tekrarlayan gider kuralları belirlenen günde otomatik **Taslak Gider** üretir; yönetici onayıyla deftere işlenir. |
+| **Çek ve Yaşlandırma** | `/dashboard/payments` | Vadeli çeklerin durumu (*Beklemede, Tahsil Edildi, Karşılıksız*) ve geciken alacakların `0-30 / 31-60 / 61-90 / 90+` gün yaşlandırma dağılımı takip edilir. |
+| **Ters Kayıt (İptal)** | `/dashboard/finance` | Onaylı finansal kayıtlar silinmez; gerekçe girilerek ters kayıt oluşturulur ve bağlı tahsilat dağıtımları güvenli biçimde geri alınır. |
+| **Aylık Dönem Kilidi** | `/dashboard/finance` | Mutabakatı tamamlanan aylar kilitlenerek geçmiş döneme izinsiz kayıt eklenmesi veya tutar değiştirilmesi engellenir. |
 
 ---
 
-## 3. Adım Adım Temel İşlemler
+## Bölüm 7 — Filo, Stok ve Karar Destek Raporları
 
-### Senaryo A — Yeni İlaçlama Operasyonu Açma ve Ücreti Düzenleme
+### 7.1 Filo Bakım ve İlaç Stoku (`/dashboard/inventory`)
+- Tamamlanan her operasyon dronun aktif uçuş saatini artırır; bakım eşiğine yaklaşıldığında bildirim merkezinde uyarı oluşur.
+- Operasyonda kullanılan ilaç miktarları stoktan otomatik düşer; operasyon iptal edildiğinde ters stok hareketiyle envantere iade edilir. Stok bakiyesinin eksiye düşmesine izin verilmez.
 
-1. Sol menüden **İlaçlama Operasyonları** ekranına gidin ve sağ üstteki **`+ Yeni Operasyon`** butonuna tıklayın.
-2. *(İsteğe bağlı)* Onaylı bir randevunuz varsa üstteki **Onaylı Randevudan Tek Tıkla Doldur** kutusundan seçin; müşteri, tarla, tarih ve dönüm otomatik dolar.
-3. **Müşteri** ve **Tarla** seçin. Müşterinin kayıtlı tarlası yoksa tarla alanının sağ üstündeki **`+ Yeni Tarla Ekle`** bağlantısıyla pencereden çıkmadan tarlayı oluşturun.
-4. **Operatör**, **Operasyon Tarihi**, **Fiyatlandırma Modeli** (*Dönüm Bazlı*, *Saat Bazlı* veya *Hibrit*), **İlaçlanan Dönüm** ve **Uçuş Süresi** bilgilerini girin.
-5. **Müşteriden Tahsil Edilecek Ücreti Belirleme (3 Esnek Yöntem):**
-   - **Standart Tarife:** Hiçbir özel alan doldurmazsanız sistem genel tarifeyi (veya müşteriye tanımlı özel fiyatı) otomatik hesaplar.
-   - **Özel Birim Ücret / İndirim / Ekstra:** *Dönüm Ücreti*, *Saatlik Ücret*, *Ekstra Ücret* (örn. gece uçuşu) veya *İndirim* alanlarını doldurduğunuzda önizleme anında güncellenir.
-   - **Genel Toplamı Elle Değiştirme:** **Canlı Tutar Önizlemesi** kartının en altındaki **`Genel Toplam`** kutusuna doğrudan anlaştığınız rakamı (örn. `8500`) yazabilirsiniz. Ara toplam ve KDV otomatik ayrıştırılır; **`Otomatiğe Dön`** butonuyla istediğiniz an standart hesaba dönebilirsiniz.
-6. **`Operasyonu Kaydet`** butonuna basın.
-
-> [!TIP]
-> **Kaydettikten Sonra Tutarı Değiştirmek:** Operasyonu kaydettikten veya tamamladıktan sonra bile liste kartındaki tutarın yanındaki **kalem simgesine** (veya `...` menüsünden **Genel Toplamı Düzenle** seçeneğine) tıklayarak genel toplamı tek adımda güncelleyebilirsiniz. Operasyon tamamlanmışsa müşterinin alacak bakiyesi de otomatik güncellenir.
+### 7.2 Raporlar & Sezon Merkezi (`/dashboard/reports`)
+- **Tüm Gelir & Giderler (Birleşik Kayıt Dökümü):** Varsayılan sekme olarak açılır. Sisteme eklenmiş tüm tahsilat/gelirleri, giderleri, taslak giderleri ve ilaçlama operasyonlarını kategori özetleriyle birlikte tek tabloda sunar. **`Tüm Eklenenler`** modunda tarih kısıtı olmaksızın tüm kayıtlar görüntülenir; **`Seçili Tarih Aralığı`**, tür filtresi ve anlık arama ile daraltılabilir.
+- **Analitik Rapor Sekmeleri:** *Kârlılık Kırılımı* (Müşteri, Bölge, Ürün, Dron, Operatör), *Operatör Performansı*, *Yıllık (YoY) Dönem Karşılaştırması* ve *Müşteri Risk Analizi* tabloları tek tıkla **Excel (`.xlsx`)** formatında dışa aktarılır.
 
 ---
 
-### Senaryo B — Sahada İlaçlamayı Tamamlama ve Kayıt Defteri
+## Bölüm 8 — Müşteri Portalı ve KVKK Süreçleri
 
-1. Operasyon kartındaki `...` menüsünden **`Operasyonu Başlat`** seçeneğiyle durumu *Devam Ediyor* yapın.
-2. Saha kanıtı eklemek için `...` → **`Saha Bilgileri & Fotoğraflar`** penceresinden ilaçlama **Öncesi** ve **Sonrası** fotoğrafları yükleyin *(sistem fotoğraflardaki hassas GPS/EXIF verilerini otomatik temizler)*.
-3. `...` → **`Tamamlandı İşaretle`** panelini açın:
-   - Kullanılan zirai ilacın adı, ruhsat numarası, dönüm başı doz/su miktarı, rüzgâr hızı, sıcaklık ve **hasat öncesi bekleme süresini (gün)** girin.
-   - İsterseniz tarla kontrolü için otomatik **Takip Hatırlatma Günü** belirleyin.
-4. Onayladığınız anda:
-   - Seçili dronun toplam uçuş saati otomatik artar,
-   - Müşteri hesabına operasyon tutarı kadar **Alacak** kaydı düşer,
-   - `...` → **`PDF Makbuz`** ile resmi görünümlü Türkçe operasyon makbuzu indirilebilir hale gelir.
+- **Müşteri Portalı (`/portal`):** Müşteriler yalnızca kendi hesaplarıyla ilişkili tarlaları, randevu taleplerini, tamamlanan ilaçlama fotoğraflarını/makbuzlarını ve güncel cari ekstrelerini görüntüler; banka transferleri sonrası **Ödeme Bildirimi** iletebilir.
+- **Denetim İzi (`/dashboard/settings/audit`):** Giriş denemeleri, fiyat ve genel toplam revizyonları, tahsilatlar, ters kayıtlar ve dışa aktarımlar eski/yeni değerleriyle birlikte değiştirilemez (`append-only`) olarak kayıt altına alınır.
+- **KVKK Uyumluluğu (`/dashboard/customers/[id]`):** İlgili kişi başvurularında müşteriye ait veriler yapılandırılmış formatta dışa aktarılabilir; silme taleplerinde yasal finansal toplamlar korunarak kişisel kimlik ve iletişim alanları geri döndürülemez biçimde anonimleştirilir.
 
 ---
 
-### Senaryo C — Müşteriden Tahsilat Alma ve Gider Ekleme
-
-1. Sol menüden **Gelir & Gider** (`/dashboard/finance`) veya **Ödeme Takibi** (`/dashboard/payments`) ekranına geçin.
-2. **Müşteri Tahsilatı:** **`Tahsilat Al`** butonuna tıklayın → müşteriyi, tutarı ve ödeme yöntemini (*Nakit*, *Havale/EFT*, *Kredi Kartı*, *Çek*) seçin.
-   - Sistem ödemeyi en eski vadeli açık alacaktan başlayarak otomatik dağıtır (isterseniz hangi operasyona ne kadar dağıtılacağını elle seçebilirsiniz).
-   - Müşteri borcundan fazla ödeme yaptıysa kalan tutar otomatik olarak **Avans (Müşteri Lehine Bakiye)** olarak saklanır.
-3. **Gider Kaydı:** **`Gider Ekle`** butonundan *Yakıt/Jeneratör*, *Batarya/Yedek Parça*, *İlaç Alımı*, *Bakım/Onarım*, *Personel*, *Sigorta* veya *Diğer* kategorisinde giderinizi kaydedin ve varsa fiş/fatura fotoğrafını ekleyin.
-
-> [!WARNING]
-> **Hatalı Kayıt Düzeltme (Ters Kayıt):** Ön muhasebe güvenliği gereği onaylanmış gelir/gider satırları kalıcı olarak silinmez. Yanlış girilen bir işlemin satır sonundaki **Ters Kayıt** butonuna tıklayıp nedenini yazarak kaydı muhasebe kurallarına uygun biçimde sıfırlayabilirsiniz.
-
----
-
-### Senaryo D — Eklenen Tüm Gelir ve Giderleri Raporlarda Görme
-
-1. Sol menüden **Raporlar & Sezon** (`/dashboard/reports`) ekranını açın.
-2. İlk sekme olan **`Tüm Gelir & Giderler`** doğrudan açılır:
-   - Üstteki 4 özet kartta **Toplam Gelir (Tahsilat)**, **Toplam Gider**, **Net Kasa** ve **Eklenen Operasyon Tutarları** yer alır.
-   - Hemen altında **Gelir Kalemleri Özeti** ve **Gider Kalemleri Özeti** kategori bazında listelenir.
-   - Tabloda sisteme eklenmiş tüm gelirler, giderler, taslak giderler ve operasyonlar kronolojik sırayla görünür.
-   - **`Tüm Eklenenler`** seçiliyken tarih filtresine takılmadan sistemdeki her kayıt gösterilir; belirli bir aralığı süzmek için **`Seçili Tarih Aralığı`** düğmesine geçebilir veya arama kutusunu kullanabilirsiniz.
-3. Diğer sekmelerden **Kârlılık Kırılımı** (*Müşteri, Bölge, Ürün, Dron, Operatör*), **Operatör Performansı**, **Yıl Karşılaştırması** ve **Müşteri Risk Analizi** raporlarını inceleyip sağ üstten **`Excel'e Aktar`** ile indirebilirsiniz.
-
----
-
-## 4. Ekranlar ve Modül Rehberi
-
-| Menü | Ne İşe Yarar? | Pratik İpucu |
-| --- | --- | --- |
-| **Genel Bakış** | Günlük operasyon özeti, kasa durumu, sezon ilerlemesi ve son müşteriler. | Hızlı işlem kartlarıyla tek tıkla yeni operasyon veya tahsilat başlatın. |
-| **Randevular** | Bekleyen/onaylı talepler, günlük saat kapasitesi ve tarla takip uyarıları. | Günlük kapasite aşılırsa sistem uyarı verir; yoğun günlerde rota planını kullanın. |
-| **Müşteriler & Tarlalar** | Müşteri profilleri, tarla listesi, özel fiyat tanımları ve cari ekstre. | Arıcılık veya organik tarım komşusu olan tarlalara **Hassas Komşu Uyarısı** ekleyin; operasyon açılırken kırmızı uyarı kutusu çıkar. |
-| **İlaçlama Operasyonları** | Tüm planlı, devam eden ve tamamlanan uçuşlar + fiyat teklifleri. | Teklif hazırlayıp müşteri onayladığında tek tıkla operasyona dönüştürün. |
-| **Gelir & Gider** | Kasa hareketleri, sabit/tekrarlayan aylık gider şablonları ve dönem kilidi. | Ay kapandığında **Dönem Kilidi** ekleyerek geçmiş aya yanlışlıkla kayıt girilmesini önleyin. |
-| **Ödeme Takibi** | Vadesi geçen alacaklar, yaşlandırma tablosu, çekler ve ödeme hatırlatmaları. | Geciken müşterilere tek tıkla hazır şablonlu WhatsApp / E-posta hatırlatması gönderin. |
-| **Filo & Stok** | Dron/batarya bakım sayaçları ve zirai ilaç/sarfiyat stok miktarları. | Kritik stok eşiği belirleyin; stok azaldığında sağ üst bildirim zilinde uyarı görünür. |
-| **Raporlar & Sezon** | Birleşik gelir-gider dökümü, kârlılık analizleri ve Excel raporları. | Sezon başlangıç/bitiş tarihlerini Ayarlar'dan kendi bölgenize göre güncelleyin. |
-| **Ayarlar** | İşletme bilgileri, IBAN, varsayılan tarife/KDV, personel, şablonlar ve denetim izi. | **Şirket Davet Bağlantısını** kopyalayıp WhatsApp'tan çiftçilerinize göndererek portala kendi kendilerine kayıt olmalarını sağlayın. |
-
----
-
-## 5. Müşteri Portalı Rehberi (`/portal`)
-
-Müşterileriniz kendi e-posta ve şifreleriyle giriş yaptığında yönetim panelini değil, sadeleştirilmiş **Müşteri Portalı**nı görür:
-
-- **Tarlalarım:** Kendi tarlalarını (isim, dönüm, ürün tipi, konum/parsel notu) ekleyebilir.
-- **Randevularım:** Tarlasını ve uygun tarihi seçerek yeni ilaçlama randevusu talep edebilir, onay durumunu takip edebilir.
-- **İlaçlamalarım:** Tamamlanan operasyonların tarihini, uygulanan dönümü, saha fotoğraflarını ve **PDF Operasyon Makbuzunu** indirebilir.
-- **Ödemelerim:** Güncel borç veya avans bakiyesini şeffaf biçimde görür, **Cari Ekstre PDF** belgesini indirir ve banka havalesi yaptığında **`Ödeme Bildirimi Gönder`** formuyla işletmeye haber verir.
-
----
-
-## 6. Durum Rozetleri ve Kısayollar
-
-### Üst Bar & Klavye Kısayolları
-- **`Ctrl + K` (Mac'te `⌘ + K`):** Komut Paletini açar; müşteri adına, randevuya veya herhangi bir menüye saniyeler içinde geçiş yapar.
-- **Bildirim Zili (Sağ Üst):** Okunmamış bildirim sayısını gösterir; bildirime tıklandığında ilgili kayda yönlendirir ve okundu işaretler.
-- **Ay / Güneş Simgesi:** Açık tema (güneş altında yüksek saha kontrastı) ve koyu tema arasında geçiş yapar.
-
-### Sık Karşılaşılan Durum Rozetleri
-- **Planlandı / Devam Ediyor / Tamamlandı:** Operasyonun saha aşamasını gösterir (*yalnızca Tamamlandı durumunda müşteri alacağı doğar*).
-- **İş Tesliminde / Sabit Vade / Hasatta Ödeme:** Alacağın tahsilat vadesi kuralını belirtir (*Hasatta Ödeme seçili kayıtlar vade tarihine kadar gecikmiş sayılmaz*).
-- **İlaçlamaya Uygun / Dikkatli Uçuş / Uçuş Riskli:** Tarla konumu ve operasyon tarihine göre rüzgâr/sıcaklık sürüklenme riskini gösterir.
-
----
-
-## 7. Sık Sorulan Sorular (SSS)
+## Ek — Hızlı Başvuru ve Sorun Giderme
 
 <details>
-  <summary><strong>Tarife fiyatlarını Ayarlar'dan değiştirirsem geçmiş operasyonların tutarı bozulur mu?</strong></summary>
+  <summary><strong>Komut Paleti ve Klavye Kısayolları</strong></summary>
   <br />
-  Hayır. DROTAR her operasyon oluşturulduğu anda birim fiyatları ve KDV oranını <em>snapshot (anlık kopya)</em> olarak sabitler. Ayarlar'dan yaptığınız fiyat artışları yalnızca yeni açılacak operasyonlara uygulanır; geçmiş kayıtlar ve müşteri bakiyeleri kuruşu kuruşuna korunur.
+  Herhangi bir yönetim ekranındayken <code>Ctrl + K</code> (macOS üzerinde <code>⌘ + K</code>) kısayoluyla Komut Paletini açarak müşteri kartlarına, randevulara ve tüm modüllere fare kullanmadan ulaşabilirsiniz.
 </details>
 
 <details>
-  <summary><strong>Tamamlanmış bir operasyonun fiyatında müşteriyle sonradan indirim/düzeltme anlaştık, ne yapmalıyım?</strong></summary>
+  <summary><strong>Raporlarda beklediğim bir gelir veya gider kaydını göremiyorum, neyi kontrol etmeliyim?</strong></summary>
   <br />
-  <strong>İlaçlama Operasyonları</strong> listesinde ilgili operasyonun sağındaki tutarın yanında bulunan <strong>kalem simgesine</strong> tıklayın ve yeni <strong>Genel Toplam</strong> tutarını kaydedin. Sistem hem operasyon makbuzunu hem de müşterinin açık alacak bakiyesini otomatik günceller (halihazırda tahsil edilmiş tutardan daha düşük bir rakama indirilmesine ise muhasebe tutarlılığı için izin vermez).
+  <strong>Raporlar &amp; Sezon → Tüm Gelir &amp; Giderler</strong> sekmesinde kapsam filtresinin <strong>Tüm Eklenenler</strong> konumunda olduğundan ve arama kutusunun boş olduğundan emin olun. Ayrıca tamamlanmış ancak henüz tahsilatı girilmemiş operasyonların nakit <em>Gelir</em> olarak değil, <em>Operasyon (Tamamlandı · Alacak)</em> etiketiyle listelendiğini unutmayın.
 </details>
 
 <details>
-  <summary><strong>Müşteri henüz iş yapılmadan kapora/avans verdi, sisteme nasıl girmeliyim?</strong></summary>
+  <summary><strong>Tamamlanmış bir operasyonun genel toplamı neden belirli bir tutarın altına indirilemiyor?</strong></summary>
   <br />
-  <strong>Gelir & Gider → Tahsilat Al</strong> ekranından müşteriyi seçip ödemeyi kaydedin. Açık bir alacak olmadığı için tutarın tamamı otomatik olarak müşteri lehine <strong>Avans</strong> yazılır. Daha sonra operasyon tamamlandığında müşteri detay sayfasından bu avansı tek tıkla yeni alacağa mahsup edebilirsiniz.
+  Söz konusu operasyondan doğan alacağa daha önce kısmi veya tam müşteri tahsilatı dağıtılmışsa, muhasebe denkliğini korumak için yeni genel toplam dağıtılmış tahsilat tutarının altına düşürülemez. Daha düşük bir tutara inmek gerekiyorsa önce ilgili tahsilat kaydına <strong>Gelir &amp; Gider</strong> ekranından ters kayıt uygulanmalıdır.
 </details>
 
 <details>
-  <summary><strong>Telefon veya tabletten sahada uygulama gibi kullanabilir miyim?</strong></summary>
+  <summary><strong>Mobil cihazlarda uygulama olarak kurulum (PWA)</strong></summary>
   <br />
-  Evet. DROTAR <strong>PWA (Progressive Web App)</strong> desteklidir. Mobil tarayıcınızdan (Chrome / Safari) <em>"Ana Ekrana Ekle"</em> seçeneğini kullanarak tam ekran uygulama olarak çalıştırabilirsiniz; alt gezinme çubuğu ve büyük dokunmatik butonlar tek elle saha kullanımına göre tasarlanmıştır.
+  DROTAR sahada tablet ve akıllı telefonlarla tam uyumludur. Mobil tarayıcı menüsünden <strong>"Ana Ekrana Ekle"</strong> seçeneğiyle cihazınıza kurarak tam ekran modunda kullanabilirsiniz.
 </details>
