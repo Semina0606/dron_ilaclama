@@ -47,7 +47,7 @@
 
 ---
 
-## Teknoloji Yığını
+## Teknoloji 
 
 - **Çatı & Arayüz:** Next.js 16 (App Router, Server Actions, Turbopack), React 19, Tailwind CSS v4, shadcn/ui (`@base-ui/react`), Lucide Icons, Recharts, PWA
 - **Veritabanı & ORM:** PostgreSQL 16+, Prisma ORM (`@prisma/adapter-pg`), `Decimal.js`
